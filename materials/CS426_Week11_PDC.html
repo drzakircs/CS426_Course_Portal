@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CS426 Week 11 | Naming and DNS Made Simple</title>
+<style>
+:root{color-scheme:dark;--bg:#080f24;--bg2:#030814;--panel:#0f1a33;--panel2:#13213f;--line:rgba(171,193,215,.18);
+ --ink:#eef6ff;--muted:#abc1d7;--teal:#45e3c2;--amber:#ffcc77;--pink:#ff8fa8;--purple:#b7a0ff;--blue:#7cc4ff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg2);color:var(--ink);font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;overflow:hidden}
+.stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+.frame{width:1280px;height:760px;flex:none;transform-origin:center;background:radial-gradient(ellipse at 80% 0%,#1a1640 0%,var(--bg) 55%);border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+/* top bar */
+.top{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line)}
+.logo{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--purple),var(--teal));color:#081026;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:16px}
+.brand b{display:block;font-size:14px;letter-spacing:.06em;font-weight:800}
+.brand span{font-size:11.5px;color:var(--muted)}
+.dots{margin-left:auto;display:flex;gap:5px}
+.dots button{width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:10.5px;font-weight:700;cursor:pointer}
+.dots button.seen{color:var(--ink);border-color:rgba(171,193,215,.4)}
+.dots button.on{background:var(--purple);color:#14102b;border-color:var(--purple)}
+.tbtn{height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:13px;font-weight:700;cursor:pointer}
+.tbtn:hover{border-color:var(--purple)}
+/* main */
+.main{flex:1;display:flex;flex-direction:column;padding:14px 26px 10px;min-height:0}
+.kicker{font-size:12.5px;font-weight:800;letter-spacing:.12em;color:var(--purple);text-transform:uppercase}
+h1{font-size:36px;font-weight:900;margin:4px 0 12px;letter-spacing:-.01em}
+.cols{flex:1;display:grid;grid-template-columns:1fr 1.08fr;gap:16px;min-height:0}
+.pane{background:rgba(15,26,51,.75);border:1px solid var(--line);border-radius:14px;padding:16px;min-height:0;position:relative;overflow:hidden}
+.left{display:flex;flex-direction:column}
+.stephead{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--muted);margin-bottom:12px}
+.bars{display:flex;gap:4px}.bars i{width:22px;height:6px;border-radius:99px;background:rgba(171,193,215,.2)}.bars i.on{background:var(--purple)}
+.steps{display:flex;flex-direction:column;gap:9px}
+.st{display:flex;gap:12px;align-items:flex-start;background:rgba(19,33,63,.8);border:1px solid var(--line);border-radius:11px;padding:10px 12px;font-size:16.5px;line-height:1.42;animation:in .35s ease}
+.st .n{flex:none;width:24px;height:24px;border-radius:7px;background:rgba(69,227,194,.18);color:var(--teal);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.st.cur{background:rgba(255,204,119,.12);border-color:rgba(255,204,119,.55)}
+.st.cur .n{background:var(--amber);color:#2a1a00}
+.st.cur.idea{background:rgba(183,160,255,.14);border-color:rgba(183,160,255,.6)}
+.st.cur.idea .n{background:var(--purple);color:#14102b}
+.st b{color:#fff}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.lefthint{margin-top:auto;font-size:13px;color:var(--muted);font-weight:600;padding-top:8px}
+.lefthint.done{color:var(--teal)}
+kbd{display:inline-block;border:1px solid rgba(171,193,215,.45);border-radius:6px;padding:1px 8px;font-family:inherit;font-size:12px;font-weight:800;color:var(--ink);background:var(--panel2);margin:0 3px}
+.right{display:flex;align-items:center;justify-content:center}
+.vis{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;animation:in .4s ease}
+/* bottom */
+.bottom{display:flex;align-items:center;gap:14px;padding:12px 26px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.bottom .pos{margin-left:auto;font-weight:700;color:var(--ink)}
+.navb{height:38px;padding:0 18px;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.navb.next{background:var(--purple);color:#14102b;border-color:var(--purple)}
+.navb.next.slide{background:var(--teal);border-color:var(--teal);color:#062a22}
+/* visual helpers */
+.big{font-size:46px;font-weight:900;line-height:1.15}
+.mid{font-size:26px;font-weight:800;line-height:1.3}
+.sub{font-size:17px;color:var(--muted);font-weight:600}
+.c-t{color:var(--teal)}.c-a{color:var(--amber)}.c-p{color:var(--purple)}.c-k{color:var(--pink)}.c-b{color:var(--blue)}
+.box{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:16px;font-weight:600;transition:all .3s}
+.box.hl{border-color:var(--amber);box-shadow:0 0 0 3px rgba(255,204,119,.18);background:rgba(255,204,119,.1)}
+.box.ok{border-color:var(--teal);background:rgba(69,227,194,.1)}
+.box.bad{border-color:var(--pink);background:rgba(255,143,168,.1)}
+.box.dim{opacity:.3}
+.row{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+.arr{color:var(--purple);font-size:24px;font-weight:900}
+.mono{font-family:Consolas,"Cascadia Code",monospace}
+.tbl{width:100%;border-collapse:collapse;font-size:15.5px;text-align:left}
+.tbl th{color:var(--purple);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;padding:7px 10px;border-bottom:1px solid var(--line)}
+.tbl td{padding:8px 10px;border-bottom:1px solid var(--line)}
+.tbl tr.hl td{background:rgba(255,204,119,.1)}
+.pill{display:inline-block;padding:5px 12px;border-radius:99px;border:1px solid var(--line);background:var(--panel2);font-size:14px;font-weight:700}
+.btn{height:38px;padding:0 16px;border-radius:10px;border:1px solid var(--purple);background:rgba(183,160,255,.15);color:var(--ink);font-weight:800;font-size:14px;cursor:pointer}
+.btn:hover{background:rgba(183,160,255,.3)}
+.btn.on{background:var(--purple);color:#14102b}
+.btn.t{border-color:var(--teal);background:rgba(69,227,194,.12)}
+.btn.k{border-color:var(--pink);background:rgba(255,143,168,.12)}
+.log{width:100%;background:#050b1a;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-family:Consolas,monospace;font-size:13.5px;text-align:left;line-height:1.55;height:118px;overflow:auto;color:#cfe3f5}
+.log .ok{color:var(--teal)}.log .bad{color:var(--pink)}.log .w{color:var(--amber)}
+/* sim */
+.sim{position:relative;width:540px;height:292px;flex:none}
+.sm .btn{height:32px;padding:0 11px;font-size:13px}
+.sm .log{height:96px}
+.sim .nd{position:absolute;width:132px;height:46px;border-radius:11px;background:var(--panel2);border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;font-weight:800;transition:all .3s}
+.sim .nd small{font-size:10.5px;color:var(--muted);font-weight:600}
+.sim .nd.hl{border-color:var(--amber);background:rgba(255,204,119,.14)}
+.sim svg{position:absolute;inset:0}
+.pkt{position:absolute;padding:4px 10px;border-radius:99px;background:var(--amber);color:#2a1a00;font-size:12px;font-weight:800;white-space:nowrap;transform:translate(-50%,-50%);transition:left .7s ease,top .7s ease;opacity:0;z-index:2}
+.pkt.ans{background:var(--teal);color:#062a22}
+.meter{width:100%;height:14px;border-radius:99px;background:rgba(171,193,215,.15);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:99px;transition:width .4s}
+/* quiz */
+.opt{width:100%;text-align:left;padding:12px 16px;border-radius:11px;border:1.5px solid var(--line);background:var(--panel2);color:var(--ink);font-size:16.5px;font-weight:600;cursor:pointer}
+.opt:hover{border-color:var(--purple)}
+.opt.right{border-color:var(--teal);background:rgba(69,227,194,.14)}
+.opt.wrong{border-color:var(--pink);background:rgba(255,143,168,.12)}
+.fb{min-height:24px;font-size:15.5px;font-weight:700}
+/* notes */
+.modal{position:fixed;inset:0;background:rgba(3,8,20,.75);display:none;align-items:center;justify-content:center;z-index:50}
+.modal.on{display:flex}
+.modal .card{width:min(860px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 26px}
+.modal h2{font-size:20px;display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.modal h2 span{margin-left:auto;font-size:12px;color:var(--muted)}
+.modal p{font-size:16px;line-height:1.6;color:#dbe8f6}
+</style>
+</head>
+<body>
+<div class="stage"><div class="frame" id="frame">
+ <div class="top">
+  <div class="logo">CS</div>
+  <div class="brand"><b>CS426 · WEEK 11 · NAMING AND DNS</b><span>Air University · Week 11 · one idea per slide · press Space for the next step</span></div>
+  <div class="dots" id="dots"></div>
+  <button class="tbtn" id="bNotes">☼ Notes</button>
+  <button class="tbtn" id="bFs" title="Full screen">⛶</button>
+ </div>
+ <div class="main">
+  <div class="kicker" id="kicker"></div>
+  <h1 id="title"></h1>
+  <div class="cols">
+   <div class="pane left"><div class="stephead"><span id="stepLbl"></span><span class="bars" id="bars"></span></div><div class="steps" id="steps"></div><div class="lefthint" id="hint"></div></div>
+   <div class="pane right" id="right"></div>
+  </div>
+ </div>
+ <div class="bottom">
+  <span><kbd>Space</kbd> or <kbd>→</kbd> = next step · <kbd>←</kbd> = back · dots at the top jump to a slide</span>
+  <span class="pos" id="pos"></span>
+  <button class="navb" id="bBack">← Back</button>
+  <button class="navb next" id="bNext">Next step →</button>
+ </div>
+</div></div>
+<div class="modal" id="modal"><div class="card"><h2>Tutor notes <span id="mSlide"></span><button class="tbtn" id="mClose">✕ Close</button></h2><p id="mText"></p></div></div>
+
+<script>
+/* ============ helpers ============ */
+const V=(h)=>'<div class="vis">'+h+'</div>';
+const boxes=(items,hi)=>'<div class="row">'+items.map((t,i)=>(i?'<span class="arr">→</span>':'')+'<div class="box '+(hi.includes(i)?'hl':(hi.length&&i>Math.max(...hi)?'dim':''))+'">'+t+'</div>').join('')+'</div>';
+
+/* DNS tree svg, level = how many levels to show highlighted */
+function tree(show,hl){
+ const N=[
+  {id:'root',x:270,y:36,t:'. (root)',l:0},
+  {id:'com',x:90,y:116,t:'.com',l:1,p:'root'},{id:'org',x:200,y:116,t:'.org',l:1,p:'root'},{id:'pk',x:380,y:116,t:'.pk',l:1,p:'root'},
+  {id:'goog',x:90,y:196,t:'google.com',l:2,p:'com'},{id:'edu',x:330,y:196,t:'edu.pk',l:2,p:'pk'},{id:'gov',x:450,y:196,t:'gov.pk',l:2,p:'pk'},
+  {id:'au',x:260,y:276,t:'au.edu.pk',l:3,p:'edu'},{id:'nust',x:400,y:276,t:'nust.edu.pk',l:3,p:'edu'},
+  {id:'www',x:260,y:350,t:'www.au.edu.pk',l:4,p:'au'}
+ ];
+ const by={};N.forEach(n=>by[n.id]=n);
+ let s='<svg viewBox="0 0 540 380" width="540" height="380" style="max-width:100%">';
+ N.forEach(n=>{if(n.p&&n.l<=show){const p=by[n.p];const on=hl.includes(n.id)&&hl.includes(p.id);s+='<line x1="'+p.x+'" y1="'+(p.y+15)+'" x2="'+n.x+'" y2="'+(n.y-15)+'" stroke="'+(on?'#ffcc77':'rgba(171,193,215,.35)')+'" stroke-width="'+(on?3:1.5)+'"/>';}});
+ N.forEach(n=>{if(n.l<=show){const on=hl.includes(n.id);const w=n.t.length*8.2+22;
+  s+='<rect x="'+(n.x-w/2)+'" y="'+(n.y-15)+'" width="'+w+'" height="30" rx="9" fill="'+(on?'rgba(255,204,119,.18)':'#13213f')+'" stroke="'+(on?'#ffcc77':'rgba(171,193,215,.35)')+'" stroke-width="1.5"/>'+
+  '<text x="'+n.x+'" y="'+(n.y+5)+'" text-anchor="middle" font-size="13.5" font-weight="800" fill="'+(on?'#ffcc77':'#eef6ff')+'" font-family="Inter,Segoe UI,Arial">'+n.t+'</text>';}});
+ const lv=['Root','Top-level domains (TLD)','Second level','Organization','Host (a computer)'];
+ for(let i=0;i<=Math.min(show,4);i++){const y=[36,116,196,276,350][i];s+='<text x="6" y="'+(y+4)+'" font-size="10.5" fill="#abc1d7" font-weight="700" font-family="Inter,Segoe UI,Arial">'+(i===0?'':'')+'</text>';}
+ return s+'</svg>';
+}
+
+/* ============ SLIDES ============ */
+const S=[
+{t:'Why do computers need names?',
+ steps:['🧠 Quick question: can you remember <b>142.250.181.14</b>?',
+  'Hard! But you easily remember <b>google.com</b>.',
+  'Computers find each other by <b>numbers</b> (IP addresses). People prefer <b>names</b>.',
+  '💡 <b>Naming</b> connects a human-friendly name to the computer it points to.'],
+ vis:[V('<div class="big mono c-k">142.250.181.14</div><div class="sub">Easy to remember? 🤔</div>'),
+  V('<div class="big c-t">google.com ✓</div><div class="sub">Easy for people</div>'),
+  V('<div class="mid c-t">google.com</div><div class="arr">↓</div><div class="mid mono c-a">142.250.181.14</div><div class="sub">Name for people · number for computers</div>'),
+  V('<div class="big c-p">Name → Address</div><div class="sub">find the right computer by its name</div>')],
+ notes:'Start with the hook. Ask a student to repeat the IP after 5 seconds. Nobody can. Everyone remembers google.com. This is why naming exists. (Example IP shown only for illustration.)'},
+
+{t:'From Week 10: how does a client find the server?',
+ steps:['Week 10: a <b>client</b> sends a request, a <b>server</b> replies.',
+  'But first the client must know <b>where</b> the server is.',
+  'It needs the server\'s <b>address</b>, yet the user only types a <b>name</b>.',
+  '💡 A <b>naming service</b> turns the name into an address. Today: <b>DNS</b>, the Internet\'s naming service.'],
+ vis:[V(boxes(['💻 Client','🖥️ Server'],[0,1])+'<div class="sub">request → reply</div>'),
+  V('<div class="row"><div class="box">💻 Client</div><span class="arr c-k">?</span><div class="box dim">🖥️ Server</div></div><div class="sub">Where is it?</div>'),
+  V('<div class="row"><div class="box">💻 types <b class="c-t">au.edu.pk</b></div><span class="arr">→</span><div class="box hl">needs <b class="mono c-a">IP address</b></div></div>'),
+  V('<div class="row"><div class="box">💻 Client</div><span class="arr">→</span><div class="box hl">📖 Naming service<br><span class="sub">DNS</span></div><span class="arr">→</span><div class="box ok">🖥️ Server found</div></div>')],
+ notes:'Link to last week. Client-server cannot start until the client knows the server address. Naming is the first step of every web request.'},
+
+{t:'Names, identifiers and addresses',
+ steps:['<b>Name</b>: a friendly label people use. e.g. <span class="mono c-t">www.au.edu.pk</span>',
+  '<b>Address</b>: where the thing is <b>right now</b>. e.g. an IP address. It can change.',
+  '<b>Identifier</b>: a name that is <b>unique</b>, refers to only one thing, and is <b>never reused</b>. e.g. a MAC address.',
+  '💡 Think of a person: name = <b>Ali</b>, identifier = <b>CNIC number</b>, address = <b>home address</b> (changes when he moves).'],
+ vis:(k)=>{const c=[['Name','www.au.edu.pk','for people','c-t'],['Address','IP: 203.0.113.10','can change','c-a'],['Identifier','MAC: 3C:52:82:1A:7F:09','unique, never reused','c-p']];
+  if(k===4)return V('<table class="tbl"><tr><th></th><th>Person</th><th>Computer</th></tr><tr><td class="c-t"><b>Name</b></td><td>Ali</td><td class="mono">www.au.edu.pk</td></tr><tr><td class="c-a"><b>Address</b></td><td>House 12, Kamra</td><td class="mono">IP 203.0.113.10</td></tr><tr><td class="c-p"><b>Identifier</b></td><td>CNIC number</td><td class="mono">MAC address</td></tr></table><div class="sub">(example values)</div>');
+  return V(c.map((x,i)=>'<div class="box '+(i===k-1?'hl':i<k?'':'dim')+'" style="width:85%"><div class="'+x[3]+'" style="font-weight:900;font-size:18px">'+x[0]+'</div><div class="mono" style="font-size:18px;margin:4px 0">'+x[1]+'</div><div class="sub">'+x[2]+'</div></div>').join(''));},
+ notes:'Three words students mix up. The person analogy works well. Address can change, identifier never changes. Values shown are examples.'},
+
+{t:'What is a naming service?',
+ steps:['A naming service stores <b>bindings</b>: name → address.',
+  'You give it a name; it gives back the address. This is called <b>name resolution</b>.',
+  'Just like the <b>Contacts</b> app on your phone: you tap "Ammi", the phone finds the number.',
+  'Examples: <b>DNS</b> (web names), <b>Active Directory / LDAP</b> (users and printers), file paths.',
+  '💡 Naming service = the <b>phone book</b> of a distributed system.'],
+ vis:(k)=>{if(k===3)return V('<div style="font-size:60px">📱</div><table class="tbl" style="width:80%"><tr><th>Contact</th><th>Number</th></tr><tr class="hl"><td>Ammi</td><td class="mono">0300-xxxxxxx</td></tr><tr><td>Ali</td><td class="mono">0333-xxxxxxx</td></tr></table>');
+  if(k===4)return V('<div class="row"><span class="pill">🌐 DNS</span><span class="pill">👥 Active Directory</span><span class="pill">📁 File paths</span></div><div class="sub">All map a name to something real</div>');
+  if(k===5)return V('<div style="font-size:70px">📖</div><div class="big c-p">Phone book</div><div class="sub">of the distributed system</div>');
+  return V('<table class="tbl" style="width:88%"><tr><th>Name</th><th>Address</th></tr><tr class="'+(k===2?'hl':'')+'"><td class="mono">www.au.edu.pk</td><td class="mono">203.0.113.10</td></tr><tr><td class="mono">mail.example.com</td><td class="mono">198.51.100.7</td></tr><tr><td class="mono">printer-lab3</td><td class="mono">10.0.3.25</td></tr></table>'+(k===2?'<div class="mid">resolve <span class="c-t">www.au.edu.pk</span> → <span class="c-a mono">203.0.113.10</span></div>':'<div class="sub">a table of bindings (example values)</div>'));},
+ notes:'Binding and resolution are the two key words. Phone contacts analogy is very effective.'},
+
+{t:'Why not keep one big list of all names?',
+ steps:['The early Internet did exactly that: one file, <b>hosts.txt</b>, copied to every computer.',
+  'Today there are <b>hundreds of millions</b> of domain names, changing every minute.',
+  'One central list = a <b>bottleneck</b> and a <b>single point of failure</b> (remember Week 10).',
+  '💡 Solution: <b>split</b> the names into a tree and let <b>many servers</b> share the work. That is <b>DNS</b>.'],
+ vis:[V('<div class="box mono" style="text-align:left;font-size:15px">📄 hosts.txt<br>10.0.0.1 host-a<br>10.0.0.2 host-b<br>10.0.0.3 host-c</div><div class="sub">fine for a few hundred computers</div>'),
+  V('<div class="big c-a">300,000,000+</div><div class="sub">domain names, changing all the time</div>'),
+  V('<div class="box bad" style="font-size:20px">🖥️ One central list</div><div class="row"><span class="pill">🐢 overloaded</span><span class="pill">💥 if it fails, nothing works</span></div>'),
+  V(tree(2,[])+'<div class="sub">split the work across many servers</div>')],
+ notes:'Historical motivation: HOSTS.TXT was maintained centrally. It could not scale. DNS was designed in 1983 to distribute the naming work.'},
+
+{t:'DNS is a tree of names',
+ steps:['At the top is the <b>root</b>, written as a dot "<b>.</b>".',
+  'Below it: <b>top-level domains</b> (TLDs) such as <b>.com</b>, <b>.org</b> and <b>.pk</b>.',
+  'Then second-level domains: <b>edu.pk</b>, <b>gov.pk</b>, <b>google.com</b>.',
+  'Then organizations: <b>au.edu.pk</b>, and inside it hosts such as <b>www.au.edu.pk</b>.',
+  '💡 Read a name <b>right to left</b>: www · au · edu · pk · root. Each dot is one step down the tree.'],
+ vis:(k)=>V(tree(k===5?4:k===4?4:k-1,k===1?['root']:k===2?['com','org','pk']:k===3?['edu','gov','goog']:['root','pk','edu','au','www'])+(k===5?'<div class="mid mono">www<span class="c-p">.</span>au<span class="c-p">.</span>edu<span class="c-p">.</span>pk<span class="c-p">.</span></div>':'')),
+ notes:'Draw attention to the trailing dot: the full name is www.au.edu.pk. (with root). Ask students to read their own email domain right to left.'},
+
+{t:'Domains, zones and name servers',
+ steps:['A <b>domain</b> is a part (subtree) of the name tree, e.g. everything under <b>edu.pk</b>.',
+  'Each part is managed by its own <b>name server</b>. It is the <b>authoritative</b> source for its names.',
+  '<b>Root servers</b> sit at the top. There are 13 root server names, with many copies around the world.',
+  'This is called <b>delegation</b>: root knows the .pk servers, .pk knows edu.pk, edu.pk knows au.edu.pk.',
+  '💡 No single server knows everything. Each one knows its <b>own part</b> and <b>who to ask next</b>.'],
+ vis:(k)=>{if(k===1)return V(tree(4,['edu','au','nust','www'])+'<div class="sub">the edu.pk domain</div>');
+  if(k===5)return V('<div class="big c-p">Divide the work</div><div class="sub">each server: "my names + who to ask next"</div>');
+  const srv=[['🌐 Root server','knows: who runs .pk'],['🖥️ .pk server','knows: who runs edu.pk'],['🖥️ edu.pk server','knows: who runs au.edu.pk'],['🏫 au.edu.pk server','knows: www.au.edu.pk = IP']];
+  return V(srv.map((s,i)=>'<div class="box '+(k===3&&i===0?'hl':k===2&&i===3?'hl':k===4?'ok':'')+'" style="width:80%;display:flex;justify-content:space-between"><b>'+s[0]+'</b><span class="sub">'+s[1]+'</span></div>'+(i<3?'<span class="arr" style="font-size:18px">↓ delegates</span>':'')).join(''));},
+ notes:'Authoritative = the official owner of the records. Delegation is what makes DNS scale. Root has 13 named identities (a to m) with hundreds of copies via anycast.'},
+
+{t:'Who asks? Stub resolver and resolver',
+ steps:['Your <b>browser</b> needs an IP for <span class="mono c-t">www.au.edu.pk</span>.',
+  'It asks the <b>stub resolver</b>: a tiny part of your operating system that only forwards the question.',
+  'The stub asks a <b>resolver</b> (recursive resolver), run by your ISP or a public one such as 8.8.8.8 or 1.1.1.1.',
+  'The resolver does the hard work: it asks the <b>name servers</b> until it finds the answer.',
+  '💡 Stub = <b>receptionist</b> (passes the question). Resolver = <b>detective</b> (finds the answer).'],
+ vis:(k)=>{if(k===5)return V('<div class="row"><div class="box ok" style="font-size:18px">🧑‍💼 Stub<br><span class="sub">receptionist</span></div><div class="box ok" style="font-size:18px">🕵️ Resolver<br><span class="sub">detective</span></div></div>');
+  const hi=k===1?[0]:k===2?[1]:k===3?[2]:[3];
+  return V(boxes(['🌐 Browser','🧑‍💼 Stub resolver<br><span class="sub">in your OS</span>','🕵️ Resolver<br><span class="sub">ISP / 8.8.8.8</span>','🖥️ Name servers'],hi));},
+ notes:'Many students think the browser talks to root servers directly. It does not. Show where the resolver setting is on a phone or PC if time allows.'},
+
+{t:'Iterative query: "tell me who to ask next"',
+ steps:['The resolver asks <b>root</b>: "Where is www.au.edu.pk?" Root replies: "I don\'t know. Ask the <b>.pk</b> server."',
+  'It asks <b>.pk</b>. Reply: "Ask the <b>edu.pk</b> server."',
+  'It asks <b>edu.pk</b>. Reply: "Ask the <b>au.edu.pk</b> server."',
+  'It asks <b>au.edu.pk</b>. Reply: "<b>www.au.edu.pk = 203.0.113.10</b>" ✓',
+  '💡 <b>Iterative</b>: each server only gives a <b>referral</b>. The resolver does all the asking itself.'],
+ vis:(k)=>{const srv=['Root','.pk','edu.pk','au.edu.pk'];const rep=['ask .pk','ask edu.pk','ask au.edu.pk','203.0.113.10 ✓'];
+  return V('<div style="display:grid;grid-template-columns:150px 1fr 150px;gap:8px 12px;align-items:center;width:95%">'+srv.map((s,i)=>{const on=k===i+1||k===5;const show=k>i;
+   return '<div class="box '+(on?'hl':'')+'">🕵️ Resolver</div><div style="font-size:13px;text-align:center;opacity:'+(show?1:.2)+'"><div class="c-a">→ where is www.au.edu.pk?</div><div class="'+(i===3?'c-t':'c-p')+'">← '+rep[i]+'</div></div><div class="box '+(on?(i===3?'ok':'hl'):'')+'" style="opacity:'+(show?1:.3)+'">🖥️ '+s+'</div>';}).join('')+'</div>');},
+ notes:'Walk through slowly. Each server answers with a referral to the next level down. This is how real resolvers talk to authoritative servers.'},
+
+{t:'Recursive query: "please do it for me"',
+ steps:['The client asks: "Please give me the <b>final answer</b>, not a referral."',
+  'In a recursive query, each server <b>takes the job</b> and asks the next server itself.',
+  'Root → .pk → edu.pk → au.edu.pk; then the answer travels back <b>up the chain</b>.',
+  'In real life, your stub → resolver is <b>recursive</b>, and the resolver → name servers is mostly <b>iterative</b>.',
+  '💡 Iterative = "here is who to ask". Recursive = "I will find it for you".'],
+ vis:(k)=>{if(k===5)return V('<table class="tbl"><tr><th></th><th>Iterative</th><th>Recursive</th></tr><tr><td><b>Server replies</b></td><td>a referral</td><td>the final answer</td></tr><tr><td><b>Who does the work?</b></td><td>the asker</td><td>the servers</td></tr><tr><td><b>Analogy</b></td><td>"Ask the office next door"</td><td>"I\'ll call and find out for you"</td></tr></table>');
+  if(k===4)return V(boxes(['💻 Stub','🕵️ Resolver','🖥️ Name servers'],[1])+'<div class="row"><span class="pill c-t">stub → resolver: recursive</span><span class="pill c-a">resolver → servers: iterative</span></div>');
+  const ch=['🕵️ Resolver','🌐 Root','.pk','edu.pk','au.edu.pk'];
+  return V('<div class="row">'+ch.map((c,i)=>(i?'<span class="arr">'+(k>=3?'⇄':'→')+'</span>':'')+'<div class="box '+(k>=2&&i>0?'hl':i===0?'hl':'')+'">'+c+'</div>').join('')+'</div>'+(k>=3?'<div class="mid c-t">← answer: 203.0.113.10 comes back up</div>':'<div class="sub">each server passes the request on</div>'));},
+ notes:'Textbook comparison (Tanenbaum): recursive puts more load on servers but makes caching at each level more effective. In practice root and TLD servers only do iterative.'},
+
+{t:'Try it: DNS lookup simulator',
+ steps:['Choose a mode: <b>Iterative</b> or <b>Recursive</b>.',
+  'Press <b>▶ Next message</b> to send one message at a time, or <b>Auto play</b>.',
+  'Watch who does the work. Count the messages in the log.',
+  '💡 Both modes find the same IP. The difference is <b>who does the asking</b>.'],
+ widget:'sim',
+ notes:'Run iterative first, then recursive. Ask: in iterative, which node is busiest? (The resolver.) In recursive? (The servers.)'},
+
+{t:'DNS caching: remember the answer',
+ steps:['After finding an answer, the resolver <b>saves it</b> in its cache.',
+  'The next person who asks for the same name gets the answer <b>instantly</b>, with no trip to root.',
+  'Each record has a <b>TTL</b> (time to live), e.g. 3600 seconds. After that, it is deleted.',
+  'Caching happens in many places: browser, operating system and resolver.',
+  '💡 Caching makes DNS <b>fast</b> and keeps the root servers from being flooded.'],
+ vis:(k)=>{if(k===1)return V('<div class="box ok mono" style="font-size:18px">💾 cache: www.au.edu.pk → 203.0.113.10</div><div class="sub">saved after the first lookup</div>');
+  if(k===2)return V('<div class="row"><div class="box">1st lookup<br><b class="c-k" style="font-size:24px">~120 ms</b><br><span class="sub">asks 4 servers</span></div><div class="box ok">2nd lookup<br><b class="c-t" style="font-size:24px">~1 ms</b><br><span class="sub">from cache</span></div></div>');
+  if(k===3)return V('<div class="big c-a">TTL = 3600 s</div><div class="sub">"keep this answer for 1 hour, then ask again"</div>');
+  if(k===4)return V(boxes(['🌐 Browser cache','💻 OS cache','🕵️ Resolver cache'],[0,1,2]));
+  return V('<div class="big c-p">⚡ Faster</div><div class="big c-t">📉 Less load</div>');},
+ notes:'This is the main reason DNS performs well. The same idea appears again in Week 14 (CDN caching).'},
+
+{t:'Try it: cache and TTL',
+ steps:['Press <b>Look up</b>. The first time, the resolver asks the servers (slow).',
+  'Press <b>Look up</b> again. Now it is a <b>cache hit</b> (fast).',
+  'Press <b>Website moves</b>: the site gets a new IP. Look up again: the cache still gives the <b>old</b> IP!',
+  'Wait for the TTL countdown to reach 0, then look up again. Now you get the <b>new</b> IP.',
+  '💡 This is the <b>consistency</b> problem: caches can be <b>out of date</b> until the TTL ends.'],
+ widget:'cache',
+ notes:'TTL is set to 15 seconds in the demo so it can be seen in class. Real TTLs are minutes to days.'},
+
+{t:'Choosing the TTL: fresh or fast?',
+ steps:['<b>Short TTL</b> (e.g. 1 minute): answers stay fresh, but resolvers ask again and again, so there is more traffic.',
+  '<b>Long TTL</b> (e.g. 1 day): very fast with little traffic, but an old IP can stay in caches for a long time.',
+  'DNS accepts that caches are sometimes a little out of date. It becomes correct <b>eventually</b>.',
+  '💡 Plan ahead: before moving a server, admins <b>lower the TTL</b> first.'],
+ widget:'ttl',
+ notes:'Trade-off between consistency and performance: a classic distributed-systems theme. Weak or eventual consistency is acceptable for DNS because names change rarely.'},
+
+{t:'Attacking DNS',
+ steps:['<b>Cache poisoning (spoofing)</b>: an attacker puts a <b>fake answer</b> in a resolver\'s cache.',
+  'Result: users type the real bank name but land on a <b>fake site</b> that steals passwords.',
+  '<b>DDoS on DNS</b>: millions of fake requests overload the name servers. In 2016 an attack on the DNS provider Dyn made Twitter and Netflix unreachable for many users.',
+  '<b>Defences</b>: DNSSEC (digitally signed answers), random query IDs and ports, many server copies, encrypted DNS (DoH / DoT).',
+  '💡 If DNS lies or goes down, the whole Internet <b>feels</b> broken, even when the servers are fine.'],
+ vis:(k)=>{if(k<=2)return V('<div class="row"><div class="box">💻 User</div><span class="arr">→</span><div class="box bad">🕵️ Resolver<br><span class="sub">poisoned cache</span></div></div><div class="box mono '+(k===1?'bad':'')+'">mybank.pk → <span class="c-k">6.6.6.6 (fake)</span></div>'+(k===2?'<div class="row"><div class="box bad" style="font-size:18px">🎣 Fake bank page</div><span class="sub">password stolen!</span></div>':''));
+  if(k===3)return V('<div style="font-size:34px;letter-spacing:6px">🤖🤖🤖🤖🤖🤖</div><div class="arr">↓ ↓ ↓</div><div class="box bad" style="font-size:20px">🖥️ DNS server · overloaded 💥</div><div class="sub">websites "disappear"</div>');
+  if(k===4)return V('<div class="row"><span class="pill c-t">🔏 DNSSEC</span><span class="pill c-t">🎲 random IDs</span><span class="pill c-t">🗂️ many copies</span><span class="pill c-t">🔒 DoH / DoT</span></div><div class="sub">sign · randomize · replicate · encrypt</div>');
+  return V('<div class="big c-k">DNS = critical</div><div class="sub">a single weak link for the whole Internet</div>');},
+ notes:'Keep the security part conceptual. Example IP 6.6.6.6 is illustrative only. Connect DDoS to the scalability and fault-tolerance goals from Week 10.'},
+
+{t:'Putting it together: you type www.au.edu.pk',
+ steps:['The browser checks its <b>own cache</b>. Not there.',
+  'The OS stub checks the <b>OS cache</b>. Not there, so it asks the resolver.',
+  'The resolver checks <b>its cache</b>. Not there.',
+  'The resolver asks <b>root → .pk → edu.pk → au.edu.pk</b> (iterative).',
+  'The IP comes back and is <b>cached</b> at each step on the way.',
+  '💡 Now the browser sends an HTTP request to that IP: the <b>client-server</b> model from Week 10!'],
+ vis:(k)=>{const it=['🌐 Browser cache','💻 OS cache','🕵️ Resolver cache','🖥️ Root · .pk · edu.pk · au.edu.pk','✅ IP 203.0.113.10','🖥️ Web server'];
+  return V('<div style="display:grid;gap:7px;width:82%">'+it.map((x,i)=>'<div class="box '+(i===k-1?(i>=4?'ok':'hl'):i<k-1?'':'dim')+'" style="display:flex;justify-content:space-between"><span>'+x+'</span><span class="sub">'+(i<3&&i<k-1?'miss ✗':i<3&&i===k-1?'checking…':'')+'</span></div>').join('')+'</div>');},
+ notes:'End-to-end trace. Ask a student to narrate it back without looking. This trace is a likely exam question.'},
+
+{t:'Quick check',
+ steps:['Q1. Which part of DNS sits at the <b>very top</b> of the tree?',
+  'Q2. The resolver gets the reply "Ask the .pk server". What kind of query is this?',
+  'Q3. A site changed its IP, but some users still reach the old server. Why?',
+  'Q4. Fake answers placed in a resolver\'s cache is called…',
+  '💡 All correct? You are ready for <b>Quiz 3</b>.'],
+ widget:'quiz',
+ notes:'Let students answer aloud before clicking. Quiz 3 this week covers GPU/CUDA/OpenCL, distributed-system fundamentals, architecture and DNS.'},
+
+{t:'Week 11 summary',
+ steps:['<b>Name</b> (for people), <b>address</b> (where now), <b>identifier</b> (unique).',
+  '<b>DNS</b> is a tree of names: root → TLD → domain → host, read right to left.',
+  'Name servers share the work by <b>delegation</b>. Stub → resolver → name servers.',
+  '<b>Iterative</b> = referrals. <b>Recursive</b> = "do it for me". <b>Caching</b> = fast, may be old.',
+  'Attacks: <b>poisoning</b>, <b>DDoS</b>. Defences: DNSSEC, many copies.',
+  '💡 📌 <b>Quiz 3</b> this week. Next week: <b>Peer-to-peer and hybrid architectures</b>.'],
+ vis:(k)=>V(k<6?tree(4,['root','pk','edu','au','www']):'<div class="row"><div class="box hl" style="font-size:18px">🧪 Quiz 3<br><span class="sub">GPU · DS basics · architecture · DNS</span></div><div class="box ok" style="font-size:18px">⏭ Week 12<br><span class="sub">P2P · super-peer · edge</span></div></div><div class="big c-p">Thank you! 🙂</div>'),
+ notes:'Recap. Remind about Quiz 3 and Assignment 3 (due next week).'}
+];
+
+/* ============ ENGINE ============ */
+let cur=0,k=1;const seen=new Set([0]);
+const $=id=>document.getElementById(id);
+const dots=$('dots');
+S.forEach((s,i)=>{const b=document.createElement('button');b.textContent=i+1;b.title=s.t;b.onclick=()=>go(i,1);dots.appendChild(b);});
+function fit(){const sc=Math.min(innerWidth/1300,innerHeight/780);$('frame').style.transform='scale('+sc+')';}
+addEventListener('resize',fit);fit();
+let widgetSlide=-1;
+function render(){
+ const s=S[cur],n=s.steps.length;
+ $('kicker').textContent='Week 11 · Slide '+(cur+1)+' of '+S.length;
+ $('title').textContent=s.t;
+ $('stepLbl').textContent='STEP '+k+' OF '+n;
+ $('bars').innerHTML=s.steps.map((_,i)=>'<i class="'+(i<k?'on':'')+'"></i>').join('');
+ $('steps').innerHTML=s.steps.slice(0,k).map((t,i)=>'<div class="st '+(i===k-1?'cur':'')+(t.startsWith('💡')?' idea':'')+'"><span class="n">'+(i+1)+'</span><span>'+t+'</span></div>').join('');
+ const done=k>=n;
+ $('hint').className='lefthint'+(done?' done':'');
+ $('hint').innerHTML=done?'✓ Slide complete. Press <kbd>Space</kbd> for the next slide':'Press <kbd>Space</kbd> for the next step';
+ $('pos').textContent='Slide '+(cur+1)+'/'+S.length+' · step '+k+'/'+n;
+ const nb=$('bNext');nb.textContent=done?'Next slide →':'Next step →';nb.classList.toggle('slide',done);
+ if(cur===S.length-1&&done){nb.textContent='The end ✓';}
+ [...dots.children].forEach((b,i)=>{b.classList.toggle('on',i===cur);b.classList.toggle('seen',seen.has(i));});
+ if(s.widget){if(widgetSlide!==cur){$('right').innerHTML='';W[s.widget]($('right'));widgetSlide=cur;}if(W[s.widget].step)W[s.widget].step(k);}
+ else{widgetSlide=-1;const v=typeof s.vis==='function'?s.vis(k):s.vis[Math.min(k,s.vis.length)-1];$('right').innerHTML=v;}
+ $('mSlide').textContent='Slide '+(cur+1);$('mText').textContent=s.notes||'';
+}
+function go(i,step){cur=Math.max(0,Math.min(S.length-1,i));k=step==='end'?S[cur].steps.length:step;seen.add(cur);stopAll();widgetSlide=-1;render();}
+function next(){if(k<S[cur].steps.length){k++;render();}else if(cur<S.length-1)go(cur+1,1);}
+function back(){if(k>1){k--;render();}else if(cur>0)go(cur-1,'end');}
+$('bNext').onclick=next;$('bBack').onclick=back;
+$('bNotes').onclick=()=>$('modal').classList.add('on');$('mClose').onclick=()=>$('modal').classList.remove('on');
+$('modal').onclick=e=>{if(e.target.id==='modal')$('modal').classList.remove('on');};
+$('bFs').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();else document.exitFullscreen();};
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
+ if([' ','ArrowRight','PageDown','Enter'].includes(e.key)){e.preventDefault();next();}
+ else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();back();}
+ else if(e.key==='Escape')$('modal').classList.remove('on');
+ else if(e.key==='n'||e.key==='N')$('modal').classList.toggle('on');
+ else if(e.key==='f'||e.key==='F')$('bFs').click();});
+let tx=null;addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+addEventListener('touchend',e=>{if(tx===null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>60)(d<0?next:back)();tx=null;});
+
+/* ============ WIDGETS ============ */
+const timers=[];function stopAll(){timers.forEach(t=>{clearTimeout(t);clearInterval(t);});timers.length=0;}
+const W={};
+
+/* --- lookup simulator --- */
+W.sim=function(el){
+ const P={you:[70,146],res:[220,146],root:[440,26],pk:[440,106],edu:[440,186],au:[440,266]};
+ const L={you:'💻 You<small>stub</small>',res:'🕵️ Resolver<small>8.8.8.8</small>',root:'🌐 Root<small>.</small>',pk:'🖥️ .pk<small>TLD server</small>',edu:'🖥️ edu.pk<small>name server</small>',au:'🏫 au.edu.pk<small>authoritative</small>'};
+ const Q='www.au.edu.pk?',A='203.0.113.10';
+ const SEQ={it:[['you','res',Q],['res','root',Q],['root','res','ask .pk'],['res','pk',Q],['pk','res','ask edu.pk'],['res','edu',Q],['edu','res','ask au.edu.pk'],['res','au',Q],['au','res',A],['res','you',A]],
+  rec:[['you','res',Q],['res','root',Q],['root','pk',Q],['pk','edu',Q],['edu','au',Q],['au','edu',A],['edu','pk',A],['pk','root',A],['root','res',A],['res','you',A]]};
+ el.innerHTML='<div class="vis sm" style="gap:8px"><div class="row" style="flex-wrap:nowrap;gap:6px"><button class="btn on" data-m="it">Iterative</button><button class="btn" data-m="rec">Recursive</button><span style="width:8px"></span><button class="btn t" id="sNext">▶ Next message</button><button class="btn t" id="sAuto">⏩ Auto</button><button class="btn" id="sReset">↺</button></div>'+
+ '<div class="sim" id="simBox"><svg id="simSvg"></svg>'+Object.keys(P).map(id=>'<div class="nd" id="n_'+id+'" style="left:'+(P[id][0]-66)+'px;top:'+(P[id][1]-23)+'px">'+L[id]+'</div>').join('')+'<div class="pkt" id="pkt"></div></div>'+
+ '<div class="log" id="sLog"></div></div>';
+ let mode='it',i=0,auto=null;
+ const lines=(m)=>{const pairs=new Set(SEQ[m].map(s=>[s[0],s[1]].sort().join('-')));return [...pairs].map(p=>{const [a,b]=p.split('-');return '<line x1="'+P[a][0]+'" y1="'+P[a][1]+'" x2="'+P[b][0]+'" y2="'+P[b][1]+'" stroke="rgba(171,193,215,.3)" stroke-width="1.5" stroke-dasharray="4 4"/>';}).join('');};
+ const reset=()=>{stopAll();auto=null;i=0;el.querySelector('#simSvg').innerHTML=lines(mode);el.querySelector('#pkt').style.opacity=0;
+  el.querySelectorAll('.nd').forEach(n=>n.classList.remove('hl'));
+  el.querySelector('#sLog').innerHTML='<span class="w">Mode: '+(mode==='it'?'ITERATIVE: the resolver asks each server itself.':'RECURSIVE: each server asks the next one.')+'</span><br>Press ▶ Next message.';};
+ const stepMsg=()=>{const seq=SEQ[mode];if(i>=seq.length)return false;const [a,b,txt]=seq[i];const p=el.querySelector('#pkt');
+  el.querySelectorAll('.nd').forEach(n=>n.classList.remove('hl'));el.querySelector('#n_'+a).classList.add('hl');el.querySelector('#n_'+b).classList.add('hl');
+  p.className='pkt'+(txt===A||txt.startsWith('ask')?' ans':'');p.textContent=txt;p.style.transition='none';p.style.left=P[a][0]+'px';p.style.top=P[a][1]+'px';p.style.opacity=1;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{p.style.transition='left .7s ease,top .7s ease';p.style.left=P[b][0]+'px';p.style.top=P[b][1]+'px';}));
+  i++;const log=el.querySelector('#sLog');const nm=id=>L[id].split('<')[0];
+  log.innerHTML+='<br>'+i+'. '+nm(a)+' → '+nm(b)+': <span class="'+(txt===A?'ok':'')+'">'+txt+'</span>';
+  if(i===seq.length)log.innerHTML+='<br><span class="ok">✓ Done in '+seq.length+' messages. You got '+A+'.</span> '+(mode==='it'?'<span class="w">Busiest: the resolver.</span>':'<span class="w">Busiest: the servers.</span>');
+  log.scrollTop=log.scrollHeight;return true;};
+ el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;el.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x===b));reset();});
+ el.querySelector('#sNext').onclick=()=>{if(i>=SEQ[mode].length)reset();stepMsg();};
+ el.querySelector('#sAuto').onclick=()=>{if(i>=SEQ[mode].length)reset();stopAll();const t=setInterval(()=>{if(!stepMsg())clearInterval(t);},1100);timers.push(t);stepMsg();};
+ el.querySelector('#sReset').onclick=reset;
+ reset();
+};
+
+/* --- cache + TTL --- */
+W.cache=function(el){
+ const TTL=15;let real='203.0.113.10',cache=null,exp=0;
+ el.innerHTML='<div class="vis" style="gap:12px"><div class="row"><button class="btn t" id="cLook">🔍 Look up www.au.edu.pk</button><button class="btn k" id="cMove">🚚 Website moves to a new IP</button><button class="btn" id="cReset">↺ Reset</button></div>'+
+ '<div class="row" style="width:100%"><div class="box" style="flex:1">🏫 Real IP (authoritative)<br><b class="mono c-a" id="cReal" style="font-size:20px"></b></div><div class="box" style="flex:1" id="cBox">💾 Resolver cache<br><b class="mono" id="cCache" style="font-size:20px"></b><br><span class="sub" id="cTtl"></span></div></div>'+
+ '<div class="box" style="width:100%;font-size:19px" id="cRes">Press 🔍 Look up</div><div class="log" id="cLog"></div></div>';
+ const q=s=>el.querySelector(s);
+ const paint=()=>{q('#cReal').textContent=real;const left=Math.max(0,Math.ceil((exp-Date.now())/1000));
+  if(cache&&left>0){q('#cCache').textContent=cache;q('#cTtl').textContent='TTL: '+left+' s left';q('#cBox').className='box ok';}
+  else{if(cache&&left<=0){cache=null;q('#cLog').innerHTML+='<br><span class="w">⏰ TTL ended: cache entry deleted.</span>';}q('#cCache').textContent='(empty)';q('#cTtl').textContent='';q('#cBox').className='box';}};
+ const log=t=>{const l=q('#cLog');l.innerHTML+=(l.innerHTML?'<br>':'')+t;l.scrollTop=l.scrollHeight;};
+ q('#cLook').onclick=()=>{paint();const r=q('#cRes');
+  if(cache){const stale=cache!==real;r.className='box '+(stale?'bad':'ok');r.innerHTML=(stale?'⚠️ Cache hit, <b>1 ms</b>, but OLD IP <span class="mono">'+cache+'</span>: out of date!':'⚡ Cache hit: <b class="mono">'+cache+'</b> in <b>1 ms</b>');log(stale?'<span class="bad">Cache hit → '+cache+' (old, out of date)</span>':'<span class="ok">Cache hit → '+cache+' (1 ms)</span>');}
+  else{cache=real;exp=Date.now()+TTL*1000;r.className='box hl';r.innerHTML='🐢 Cache miss: asked root → .pk → edu.pk → au.edu.pk. Got <b class="mono">'+real+'</b> in <b>~120 ms</b>';log('Cache miss → full lookup → '+real+' (120 ms), saved for '+TTL+' s');}
+  paint();};
+ q('#cMove').onclick=()=>{real=real==='203.0.113.10'?'198.51.100.44':'203.0.113.10';log('<span class="w">🚚 Server moved. New real IP: '+real+'</span>');paint();};
+ q('#cReset').onclick=()=>{real='203.0.113.10';cache=null;exp=0;q('#cLog').innerHTML='';q('#cRes').className='box';q('#cRes').textContent='Press 🔍 Look up';paint();};
+ paint();timers.push(setInterval(paint,500));
+};
+W.cache.step=null;
+
+/* --- TTL trade-off --- */
+W.ttl=function(el){
+ const O=[['30 seconds',98,10],['5 minutes',90,35],['1 hour',70,70],['1 day',35,92],['1 week',12,98]];
+ el.innerHTML='<div class="vis" style="gap:16px;width:90%"><div class="mid">TTL: <span class="c-a" id="tV"></span></div><input type="range" id="tR" min="0" max="4" value="2" style="width:100%">'+
+ '<div style="width:100%;text-align:left"><div class="sub" style="margin-bottom:4px">🟢 Freshness (correct, up-to-date answers)</div><div class="meter"><i id="tF" style="background:var(--teal)"></i></div></div>'+
+ '<div style="width:100%;text-align:left"><div class="sub" style="margin-bottom:4px">⚡ Speed and low traffic</div><div class="meter"><i id="tS" style="background:var(--purple)"></i></div></div>'+
+ '<div class="box" style="width:100%" id="tM"></div><div class="sub">Drag the slider and watch the two bars.</div></div>';
+ const r=el.querySelector('#tR');const up=()=>{const o=O[+r.value];el.querySelector('#tV').textContent=o[0];el.querySelector('#tF').style.width=o[1]+'%';el.querySelector('#tS').style.width=o[2]+'%';
+  el.querySelector('#tM').innerHTML=+r.value<=1?'Very fresh, but resolvers keep asking: <b class="c-k">more traffic</b>':+r.value>=3?'Very fast, but an old IP may stay for a <b class="c-k">long time</b>':'A <b class="c-t">balanced</b> choice used by many websites';};
+ r.oninput=up;up();
+};
+
+/* --- quiz --- */
+W.quiz=function(el){el.innerHTML='<div class="vis" id="qz" style="gap:10px;width:92%"></div>';};
+const QZ=[
+ {o:['The .pk server','The root server','The resolver','The browser cache'],a:1,e:'The root "." sits at the very top of the tree.'},
+ {o:['Recursive query','Iterative query','Cache hit','Zone transfer'],a:1,e:'Iterative: the server gives a referral ("ask the next server").'},
+ {o:['DNS is down','Cached old IP, TTL not finished','Iterative queries','Too many root servers'],a:1,e:'Caches keep the old answer until the TTL ends: a consistency problem.'},
+ {o:['DDoS','DNSSEC','Cache poisoning','Delegation'],a:2,e:'Cache poisoning (spoofing) inserts fake answers.'}
+];
+W.quiz.step=function(k){const box=document.getElementById('qz');if(!box)return;
+ if(k>QZ.length){box.innerHTML='<div style="font-size:70px">🏆</div><div class="big c-t">Well done!</div><div class="sub">Next: Quiz 3 this week</div>';return;}
+ const q=QZ[k-1];box.innerHTML='<div class="kicker" style="color:var(--amber)">Question '+k+' of '+QZ.length+': choose one</div>'+q.o.map((t,i)=>'<button class="opt" data-i="'+i+'">'+String.fromCharCode(65+i)+'. '+t+'</button>').join('')+'<div class="fb" id="qfb"></div>';
+ box.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{box.querySelectorAll('.opt').forEach(x=>x.classList.remove('right','wrong'));const ok=+b.dataset.i===q.a;b.classList.add(ok?'right':'wrong');
+  const f=box.querySelector('#qfb');f.style.color=ok?'var(--teal)':'var(--pink)';f.textContent=ok?'✔ Correct! '+q.e+' Press Space for the next question.':'✘ Not quite. Try again.';});};
+
+render();
+</script>
+</body>
+</html>

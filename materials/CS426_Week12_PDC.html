@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CS426 Week 12 | Peer-to-Peer and Hybrid Systems Made Simple</title>
+<style>
+:root{color-scheme:dark;--bg:#080f24;--bg2:#030814;--panel:#0f1a33;--panel2:#13213f;--line:rgba(171,193,215,.18);
+ --ink:#eef6ff;--muted:#abc1d7;--teal:#45e3c2;--amber:#ffcc77;--pink:#ff8fa8;--purple:#b7a0ff;--blue:#7cc4ff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg2);color:var(--ink);font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;overflow:hidden}
+.stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+.frame{width:1280px;height:760px;flex:none;transform-origin:center;background:radial-gradient(ellipse at 80% 0%,#1a1640 0%,var(--bg) 55%);border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.top{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line)}
+.logo{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--purple),var(--teal));color:#081026;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:16px}
+.brand b{display:block;font-size:14px;letter-spacing:.06em;font-weight:800}
+.brand span{font-size:11.5px;color:var(--muted)}
+.dots{margin-left:auto;display:flex;gap:5px}
+.dots button{width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:10.5px;font-weight:700;cursor:pointer}
+.dots button.seen{color:var(--ink);border-color:rgba(171,193,215,.4)}
+.dots button.on{background:var(--purple);color:#14102b;border-color:var(--purple)}
+.tbtn{height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:13px;font-weight:700;cursor:pointer}
+.tbtn:hover{border-color:var(--purple)}
+.main{flex:1;display:flex;flex-direction:column;padding:14px 26px 10px;min-height:0}
+.kicker{font-size:12.5px;font-weight:800;letter-spacing:.12em;color:var(--purple);text-transform:uppercase}
+h1{font-size:36px;font-weight:900;margin:4px 0 12px;letter-spacing:-.01em}
+.cols{flex:1;display:grid;grid-template-columns:1fr 1.08fr;gap:16px;min-height:0}
+.pane{background:rgba(15,26,51,.75);border:1px solid var(--line);border-radius:14px;padding:16px;min-height:0;position:relative;overflow:hidden}
+.left{display:flex;flex-direction:column}
+.stephead{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--muted);margin-bottom:12px}
+.bars{display:flex;gap:4px}.bars i{width:22px;height:6px;border-radius:99px;background:rgba(171,193,215,.2)}.bars i.on{background:var(--purple)}
+.steps{display:flex;flex-direction:column;gap:9px}
+.st{display:flex;gap:12px;align-items:flex-start;background:rgba(19,33,63,.8);border:1px solid var(--line);border-radius:11px;padding:10px 12px;font-size:16.5px;line-height:1.42;animation:in .35s ease}
+.st .n{flex:none;width:24px;height:24px;border-radius:7px;background:rgba(69,227,194,.18);color:var(--teal);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.st.cur{background:rgba(255,204,119,.12);border-color:rgba(255,204,119,.55)}
+.st.cur .n{background:var(--amber);color:#2a1a00}
+.st.cur.idea{background:rgba(183,160,255,.14);border-color:rgba(183,160,255,.6)}
+.st.cur.idea .n{background:var(--purple);color:#14102b}
+.st b{color:#fff}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.lefthint{margin-top:auto;font-size:13px;color:var(--muted);font-weight:600;padding-top:8px}
+.lefthint.done{color:var(--teal)}
+kbd{display:inline-block;border:1px solid rgba(171,193,215,.45);border-radius:6px;padding:1px 8px;font-family:inherit;font-size:12px;font-weight:800;color:var(--ink);background:var(--panel2);margin:0 3px}
+.right{display:flex;align-items:center;justify-content:center}
+.vis{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;animation:in .4s ease}
+.bottom{display:flex;align-items:center;gap:14px;padding:12px 26px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.bottom .pos{margin-left:auto;font-weight:700;color:var(--ink)}
+.navb{height:38px;padding:0 18px;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.navb.next{background:var(--purple);color:#14102b;border-color:var(--purple)}
+.navb.next.slide{background:var(--teal);border-color:var(--teal);color:#062a22}
+.big{font-size:46px;font-weight:900;line-height:1.15}
+.mid{font-size:26px;font-weight:800;line-height:1.3}
+.sub{font-size:17px;color:var(--muted);font-weight:600}
+.c-t{color:var(--teal)}.c-a{color:var(--amber)}.c-p{color:var(--purple)}.c-k{color:var(--pink)}.c-b{color:var(--blue)}
+.box{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:16px;font-weight:600;transition:all .3s}
+.box.hl{border-color:var(--amber);box-shadow:0 0 0 3px rgba(255,204,119,.18);background:rgba(255,204,119,.1)}
+.box.ok{border-color:var(--teal);background:rgba(69,227,194,.1)}
+.box.bad{border-color:var(--pink);background:rgba(255,143,168,.1)}
+.box.dim{opacity:.3}
+.row{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+.arr{color:var(--purple);font-size:24px;font-weight:900}
+.mono{font-family:Consolas,"Cascadia Code",monospace}
+.tbl{width:100%;border-collapse:collapse;font-size:15px;text-align:left}
+.tbl th{color:var(--purple);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;padding:7px 9px;border-bottom:1px solid var(--line)}
+.tbl td{padding:7px 9px;border-bottom:1px solid var(--line)}
+.tbl tr.hl td{background:rgba(255,204,119,.1)}
+.pill{display:inline-block;padding:5px 12px;border-radius:99px;border:1px solid var(--line);background:var(--panel2);font-size:14px;font-weight:700}
+.btn{height:34px;padding:0 13px;border-radius:10px;border:1px solid var(--purple);background:rgba(183,160,255,.15);color:var(--ink);font-weight:800;font-size:13.5px;cursor:pointer}
+.btn:hover{background:rgba(183,160,255,.3)}
+.btn.on{background:var(--purple);color:#14102b}
+.btn.t{border-color:var(--teal);background:rgba(69,227,194,.12)}
+.btn.k{border-color:var(--pink);background:rgba(255,143,168,.12)}
+select{height:34px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-weight:700;font-size:13.5px;padding:0 8px;font-family:inherit}
+.log{width:100%;background:#050b1a;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-family:Consolas,monospace;font-size:13px;text-align:left;line-height:1.5;height:92px;overflow:auto;color:#cfe3f5}
+.log .ok{color:var(--teal)}.log .bad{color:var(--pink)}.log .w{color:var(--amber)}
+.opt{width:100%;text-align:left;padding:12px 16px;border-radius:11px;border:1.5px solid var(--line);background:var(--panel2);color:var(--ink);font-size:16.5px;font-weight:600;cursor:pointer}
+.opt:hover{border-color:var(--purple)}
+.opt.right{border-color:var(--teal);background:rgba(69,227,194,.14)}
+.opt.wrong{border-color:var(--pink);background:rgba(255,143,168,.12)}
+.fb{min-height:24px;font-size:15.5px;font-weight:700}
+.pieces{display:flex;gap:3px}.pieces i{width:22px;height:18px;border-radius:4px;background:rgba(171,193,215,.15);border:1px solid var(--line);transition:background .3s}
+.pieces i.have{background:var(--teal);border-color:var(--teal)}.pieces i.new{background:var(--amber);border-color:var(--amber)}
+.peerrow{display:grid;grid-template-columns:120px 1fr 60px;gap:10px;align-items:center;width:100%;text-align:left;font-weight:700;font-size:14.5px}
+.peerrow.gone{opacity:.3}
+.modal{position:fixed;inset:0;background:rgba(3,8,20,.75);display:none;align-items:center;justify-content:center;z-index:50}
+.modal.on{display:flex}
+.modal .card{width:min(860px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 26px}
+.modal h2{font-size:20px;display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.modal h2 span{margin-left:auto;font-size:12px;color:var(--muted)}
+.modal p{font-size:16px;line-height:1.6;color:#dbe8f6}
+</style>
+</head>
+<body>
+<div class="stage"><div class="frame" id="frame">
+ <div class="top">
+  <div class="logo">CS</div>
+  <div class="brand"><b>CS426 · WEEK 12 · PEER-TO-PEER AND HYBRID SYSTEMS</b><span>Air University · Week 12 · one idea per slide · press Space for the next step</span></div>
+  <div class="dots" id="dots"></div>
+  <button class="tbtn" id="bNotes">☼ Notes</button>
+  <button class="tbtn" id="bFs" title="Full screen">⛶</button>
+ </div>
+ <div class="main">
+  <div class="kicker" id="kicker"></div>
+  <h1 id="title"></h1>
+  <div class="cols">
+   <div class="pane left"><div class="stephead"><span id="stepLbl"></span><span class="bars" id="bars"></span></div><div class="steps" id="steps"></div><div class="lefthint" id="hint"></div></div>
+   <div class="pane right" id="right"></div>
+  </div>
+ </div>
+ <div class="bottom">
+  <span><kbd>Space</kbd> or <kbd>→</kbd> = next step · <kbd>←</kbd> = back · dots at the top jump to a slide</span>
+  <span class="pos" id="pos"></span>
+  <button class="navb" id="bBack">← Back</button>
+  <button class="navb next" id="bNext">Next step →</button>
+ </div>
+</div></div>
+<div class="modal" id="modal"><div class="card"><h2>Tutor notes <span id="mSlide"></span><button class="tbtn" id="mClose">✕ Close</button></h2><p id="mText"></p></div></div>
+
+<script>
+/* ============ helpers ============ */
+const V=(h)=>'<div class="vis">'+h+'</div>';
+const boxes=(items,hi)=>'<div class="row">'+items.map((t,i)=>(i?'<span class="arr">→</span>':'')+'<div class="box '+(hi.includes(i)?'hl':(hi.length&&i>Math.max(...hi)?'dim':''))+'">'+t+'</div>').join('')+'</div>';
+/* small network drawing: nodes [{x,y,t,c}] edges [[i,j]] */
+function net(nodes,edges,o={}){const w=o.w||520,h=o.h||300;let s='<svg viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" style="max-width:100%">';
+ edges.forEach(e=>{const a=nodes[e[0]],b=nodes[e[1]];s+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+(e[2]||'rgba(171,193,215,.4)')+'" stroke-width="'+(e[3]||2)+'" '+(e[4]?'stroke-dasharray="5 5"':'')+'/>';});
+ nodes.forEach(n=>{const r=n.r||20;const col=n.c||'#7cc4ff';s+='<circle cx="'+n.x+'" cy="'+n.y+'" r="'+r+'" fill="#13213f" stroke="'+col+'" stroke-width="2.5"/><text x="'+n.x+'" y="'+(n.y+5)+'" text-anchor="middle" font-size="'+(n.fs||13)+'" font-weight="800" fill="'+col+'" font-family="Inter,Segoe UI,Arial">'+n.t+'</text>';});
+ return s+'</svg>';}
+const T='#45e3c2',A='#ffcc77',P='#b7a0ff',K='#ff8fa8',B='#7cc4ff';
+/* client-server star vs p2p mesh */
+const star=(fail)=>{const n=[{x:260,y:150,t:'S',r:28,c:fail?K:A,fs:16}];for(let i=0;i<6;i++){const a=i/6*Math.PI*2;n.push({x:260+Math.cos(a)*115,y:150+Math.sin(a)*105,t:'C',c:fail?'#5a6b80':B});}
+ return net(n,[1,2,3,4,5,6].map(i=>[0,i,fail?'rgba(255,143,168,.35)':'rgba(171,193,215,.45)',2,fail]));};
+const mesh=(hl)=>{const n=[];for(let i=0;i<7;i++){const a=i/7*Math.PI*2-Math.PI/2;n.push({x:260+Math.cos(a)*120,y:150+Math.sin(a)*112,t:'P'+(i+1),c:hl===true||hl===i?T:B});}
+ return net(n,[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,0],[0,3],[1,5],[2,6],[4,0]]);};
+
+/* ============ SLIDES ============ */
+const S=[
+{t:'What if there is no server?',
+ steps:['Week 10 and 11: <b>client-server</b>. Many clients, one server in the middle.',
+  'But if the server <b>crashes</b> or gets <b>overloaded</b>, everyone stops.',
+  'Idea: let every computer <b>share the work</b>. No boss in the middle.',
+  '💡 This is a <b>decentralized</b>, or <b>peer-to-peer (P2P)</b>, system. That is today\'s topic.'],
+ vis:[V(star(false)+'<div class="sub">one server, many clients</div>'),V(star(true)+'<div class="sub c-k">server down → nobody is served</div>'),V(mesh(true)+'<div class="sub">everyone helps everyone</div>'),V('<div class="big c-p">Peer-to-peer</div><div class="sub">equal computers working together</div>')],
+ notes:'Connect to Week 10: the single point of failure and bottleneck of centralized and client-server designs. P2P is one answer.'},
+
+{t:'Centralized vs decentralized',
+ steps:['<b>Centralized</b>: important work and data sit on <b>a few special servers</b>.',
+  '<b>Decentralized</b>: work and data are <b>spread over many equal machines</b>.',
+  'In a decentralized system, each machine does a <b>similar job</b> and holds a <b>part</b> of the data.',
+  '💡 Simple picture: one big shop (centralized) vs a market with many small stalls (decentralized).'],
+ vis:(k)=>{if(k===4)return V('<div class="row"><div class="box" style="font-size:18px">🏬 One big shop<br><span class="sub">centralized</span></div><div class="box ok" style="font-size:18px">🏪🏪🏪🏪 Market stalls<br><span class="sub">decentralized</span></div></div>');
+  return V(k===1?star(false)+'<div class="sub">a few strong servers</div>':mesh(k===3?true:null)+'<div class="sub">'+(k===3?'each peer holds part of the data':'many equal peers')+'</div>');},
+ notes:'Tanenbaum calls this vertical vs horizontal distribution. Keep it to the two pictures.'},
+
+{t:'What is a peer-to-peer system?',
+ steps:['A <b>peer</b> is a computer that is <b>both a client and a server</b>.',
+  'It <b>downloads</b> from others and also <b>uploads</b> to others.',
+  'Peers join and leave freely. There is no fixed owner.',
+  'Examples: <b>BitTorrent</b> (file sharing), early <b>Skype</b> (calls), <b>Bitcoin</b> (blockchain).',
+  '💡 P2P = <b>everyone is a client and a server</b> at the same time.'],
+ vis:(k)=>{if(k===4)return V('<div class="row"><span class="pill">📦 BitTorrent</span><span class="pill">📞 early Skype</span><span class="pill">₿ Bitcoin</span></div><div class="sub">all built on peers</div>');
+  if(k===5)return V('<div class="big c-p">Client + Server</div><div class="sub">in every peer</div>');
+  if(k===3)return V(mesh(null)+'<div class="sub">peers come and go ("churn")</div>');
+  return V('<div class="row"><div class="box hl" style="font-size:20px">💻 Peer</div></div><div class="row"><span class="pill c-t">⬇ downloads</span>'+(k>=2?'<span class="pill c-a">⬆ uploads</span>':'')+'</div><div class="sub">'+(k===1?'one machine, two roles':'it gives as well as takes')+'</div>');},
+ notes:'Recall Week 10: client and server are roles. In P2P each machine plays both roles.'},
+
+{t:'Why P2P? Benefits and challenges',
+ steps:['✔ <b>No single point of failure</b>: one peer leaving does not stop the system.',
+  '✔ <b>Scales naturally</b>: each new peer brings more storage, bandwidth and CPU.',
+  '✔ <b>Cheap</b>: no big expensive server is needed.',
+  '✘ Challenges: <b>finding</b> things, peers <b>leaving</b> (churn), and <b>trust and security</b>.',
+  '💡 P2P is strong and cheap, but <b>harder to control</b>.'],
+ vis:(k)=>V('<div style="display:grid;gap:8px;width:88%">'+[['✔ No single point of failure','ok'],['✔ More peers = more power','ok'],['✔ Low cost','ok'],['✘ Search · churn · trust','bad']].map((x,i)=>'<div class="box '+(i<k?x[1]:'dim')+'" style="text-align:left;font-size:18px">'+x[0]+'</div>').join('')+'</div>'),
+ notes:'Scalability argument: in client-server, more users = more load. In P2P, more users = more helpers.'},
+
+{t:'Overlay networks',
+ steps:['Peers are connected by the normal Internet: the <b>physical network</b>.',
+  'On top, peers create their own <b>logical links</b>: "I know these neighbours".',
+  'This logical network is called an <b>overlay network</b>.',
+  'Two overlay neighbours may be far apart physically, e.g. Kamra ⇄ London.',
+  '💡 Overlay = a <b>friends list</b> on top of the real roads.'],
+ vis:(k)=>{const top=[{x:90,y:60,t:'P1',c:T},{x:220,y:40,t:'P2',c:T},{x:360,y:60,t:'P3',c:T},{x:450,y:110,t:'P4',c:T}];
+  const bot=[{x:70,y:240,t:'R',r:14,c:'#5a6b80',fs:10},{x:180,y:270,t:'R',r:14,c:'#5a6b80',fs:10},{x:300,y:240,t:'R',r:14,c:'#5a6b80',fs:10},{x:420,y:270,t:'R',r:14,c:'#5a6b80',fs:10}];
+  const nodes=bot.concat(k>=2?top:[]);const e=[[0,1],[1,2],[2,3],[0,2]];
+  if(k>=2){e.push([4,5,T,3],[5,6,T,3],[6,7,T,3],[4,7,k===4?A:T,k===4?4:3]);[0,1,2,3].forEach(i=>e.push([i,i+4,'rgba(171,193,215,.25)',1,true]));}
+  return V(net(nodes,e)+'<div class="sub">'+(k===1?'routers and cables: the physical network':k===4?'P1 ⇄ P4: one overlay link, many physical hops':'top: <span class="c-t">overlay</span> · bottom: physical')+'</div>');},
+ notes:'Key idea for structured and unstructured P2P: they differ in how the overlay links are chosen.'},
+
+{t:'Unstructured P2P: ask your neighbours',
+ steps:['Peers connect to <b>random</b> neighbours. There is no fixed shape.',
+  'To find a file, a peer <b>floods</b> the question to all its neighbours.',
+  'Each neighbour forwards it to <b>its</b> neighbours, and so on.',
+  'A <b>TTL</b> (hop limit) stops the flood from going on forever.',
+  '💡 Easy to build, but <b>many messages</b>, and a rare file may <b>not be found</b>.'],
+ vis:(k)=>V(mesh(k>=2?(k>=3?true:0):null)+'<div class="sub">'+['random links','P1 asks: "who has song.mp3?"','the question spreads to everyone','TTL = 3 → stop after 3 hops','simple but noisy'][k-1]+'</div>'),
+ notes:'Example: early Gnutella. Another option is a random walk (ask one random neighbour at a time): fewer messages, slower.'},
+
+{t:'Try it: flooding search',
+ steps:['Peer <b>A</b> searches for <b>song.mp3</b>. Only peer <b>L</b> has it.',
+  'Pick a <b>TTL</b> (hop limit) and press <b>▶ Flood</b>.',
+  'Try TTL = 3, then TTL = 4. When is the file found?',
+  'Look at the <b>message count</b>. Most messages go to peers that do not have the file.',
+  '💡 Flooding finds things <b>nearby</b>, but wastes a lot of messages.'],
+ widget:'flood',
+ notes:'With TTL 3 the file is not found; TTL 4 finds it. Point out duplicate messages: a peer can receive the same query twice.'},
+
+{t:'Structured P2P: a ring with rules (DHT)',
+ steps:['Peers are placed on a <b>ring</b> by an ID number, e.g. 0 to 63.',
+  'Each file name is turned into a number (a <b>key</b>) by a <b>hash function</b>.',
+  'Rule: a file\'s key is stored at the <b>first peer clockwise</b> from that key (its successor).',
+  'So any peer can <b>calculate</b> where a file lives. No flooding needed!',
+  '💡 This is a <b>Distributed Hash Table (DHT)</b>. Example: <b>Chord</b>.'],
+ vis:(k)=>V(ringSvg({key:k>=2?44:null,owner:k>=3?48:null,path:k>=4?[8,42,48]:[]})+'<div class="sub">'+['peers on a ring (IDs 0 to 63)','hash("game.zip") = 44','key 44 → stored at peer 48','any peer can find peer 48 in a few hops','a distributed hash table'][k-1]+'</div>'),
+ notes:'Like a hash table from DAA/DS courses, but the buckets are computers. Chord uses consistent hashing: key k is stored at successor(k).'},
+
+{t:'Try it: DHT lookup on a Chord ring',
+ steps:['Choose a <b>file</b>. Its hash gives a key on the ring.',
+  'Press <b>▶ Lookup</b> in <b>"Next peer only"</b> mode: the question walks around the ring one peer at a time.',
+  'Now choose <b>"Shortcuts (finger table)"</b> and look up again.',
+  'Compare the hop counts. Shortcuts jump <b>half, quarter, eighth…</b> of the ring.',
+  '💡 With shortcuts, a lookup takes about <b>log₂(N)</b> hops, even with millions of peers.'],
+ widget:'dht',
+ notes:'Finger i of node n points to successor(n + 2^i). This gives O(log N) lookups. For 1 million peers, about 20 hops.'},
+
+{t:'Unstructured vs structured P2P',
+ steps:['<b>Links</b>: random neighbours vs fixed rules (ring).',
+  '<b>Search</b>: flooding vs calculated routing.',
+  '<b>Cost</b>: many messages vs few hops (log N).',
+  '<b>Weak point</b>: rare files may be missed vs harder to maintain when peers leave.',
+  '💡 Unstructured = <b>simple and flexible</b>. Structured = <b>efficient and guaranteed</b>.'],
+ vis:(k)=>{const r=[['Links','random','fixed rules (ring)'],['Search','flooding','calculated route'],['Cost','many messages','≈ log₂N hops'],['Weak point','may miss rare files','hard upkeep under churn']];
+  return V('<table class="tbl"><tr><th></th><th>Unstructured</th><th>Structured (DHT)</th></tr>'+r.map((x,i)=>'<tr class="'+(i===k-1?'hl':'')+'" style="opacity:'+(i<k||k===5?1:.25)+'"><td><b>'+x[0]+'</b></td><td>'+x[1]+'</td><td>'+x[2]+'</td></tr>').join('')+'</table>'+(k===5?'<div class="row"><span class="pill">Gnutella</span><span class="pill c-t">Chord · BitTorrent DHT</span></div>':''));},
+ notes:'Exam-friendly table. Ask students to add one example to each column.'},
+
+{t:'Resource discovery: three ways to find things',
+ steps:['<b>Central index</b>: one server knows who has what. Fast, but a single point of failure. (Napster)',
+  '<b>Flooding</b>: ask everyone nearby. No index, but many messages. (Gnutella)',
+  '<b>DHT</b>: calculate the right peer from the key. Few hops. (Chord)',
+  '💡 Same question, "<b>who has the file?</b>", three answers: ask the boss, ask everyone, or calculate.'],
+ vis:(k)=>V('<div style="display:grid;gap:8px;width:90%">'+[['📇 Central index','ask the boss','Napster'],['📣 Flooding','ask everyone','Gnutella'],['🧮 DHT','calculate','Chord']].map((x,i)=>'<div class="box '+(i===k-1?'hl':i<k||k===4?'':'dim')+'" style="display:flex;justify-content:space-between;font-size:18px"><b>'+x[0]+'</b><span class="sub">'+x[1]+' · '+x[2]+'</span></div>').join('')+'</div>'),
+ notes:'Napster (1999) used a central index with P2P file transfer: an early hybrid design. This leads into the next slide.'},
+
+{t:'Hybrid architecture: the best of both',
+ steps:['Pure P2P can be slow to search. Pure client-server has a bottleneck.',
+  '<b>Hybrid</b> = mix them: a <b>server</b> helps with some jobs, <b>peers</b> do the heavy work.',
+  'Example: <b>BitTorrent</b>. A <b>tracker</b> (server) says who has the file; peers send the data to each other.',
+  'Example: <b>Napster</b>. A central index for searching, direct peer-to-peer downloads.',
+  '💡 Hybrid: the server <b>coordinates</b>, the peers <b>do the work</b>.'],
+ vis:(k)=>{if(k===1)return V('<div class="row"><div class="box bad">🐢 P2P search</div><div class="box bad">🧱 server bottleneck</div></div>');
+  const n=[{x:260,y:50,t:'Tracker',r:34,c:A,fs:12},{x:110,y:200,t:'P1',c:T},{x:220,y:250,t:'P2',c:T},{x:320,y:250,t:'P3',c:T},{x:420,y:200,t:'P4',c:T}];
+  const e=[[0,1,'rgba(255,204,119,.5)',1.5,true],[0,2,'rgba(255,204,119,.5)',1.5,true],[0,3,'rgba(255,204,119,.5)',1.5,true],[0,4,'rgba(255,204,119,.5)',1.5,true],[1,2,T,3],[2,3,T,3],[3,4,T,3],[1,4,T,3]];
+  return V(net(n,k>=2?e:e.slice(0,4))+'<div class="sub">'+(k===5?'server coordinates · peers do the work':'<span class="c-a">dashed: "who has it?"</span> · <span class="c-t">solid: file data</span>')+'</div>');},
+ notes:'Most real large systems are hybrid. Emphasize the division: control through a server, data between peers.'},
+
+{t:'Super-peer networks',
+ steps:['Not all peers are equal. Some have a <b>fast connection</b>, <b>more power</b> and <b>stay online</b> longer.',
+  'These become <b>super-peers</b>. Normal (weak) peers connect to one super-peer.',
+  'Super-peers keep an <b>index</b> for their group and talk to <b>each other</b>.',
+  'A search goes: weak peer → its super-peer → other super-peers. Much less flooding!',
+  '💡 Like a class with <b>CRs</b>: students ask their CR, and CRs talk to each other. Early <b>Skype</b> worked this way.'],
+ vis:(k)=>{const sp=[{x:130,y:110,t:'SP',r:26,c:A,fs:14},{x:390,y:110,t:'SP',r:26,c:A,fs:14},{x:260,y:40,t:'SP',r:26,c:A,fs:14}];
+  const wk=[{x:50,y:210,t:'p'},{x:130,y:250,t:'p'},{x:210,y:210,t:'p'},{x:310,y:210,t:'p'},{x:390,y:250,t:'p'},{x:470,y:210,t:'p'}];
+  const n=sp.concat(wk.map(w=>Object.assign({r:15,c:B,fs:11},w)));
+  const e=[[3,0],[4,0],[5,0],[6,1],[7,1],[8,1]].map(x=>[x[0],x[1],'rgba(124,196,255,.5)',1.5]);
+  if(k>=3)e.push([0,1,A,3],[0,2,A,3],[1,2,A,3]);if(k===4){e.push([3,0,T,3.5],[0,1,T,3.5],[1,8,T,3.5]);}
+  return V(net(k===1?wk.map(w=>Object.assign({r:15,c:B,fs:11},w)).concat([{x:260,y:90,t:'⭐',r:24,c:A,fs:16}]):n,k===1?[]:e)+'<div class="sub">'+['some peers are stronger ⭐','weak peers join a super-peer (SP)','super-peers form their own overlay','search: p → SP → SP → p','like class CRs'][k-1]+'</div>');},
+ notes:'Super-peer = a two-level hybrid. Failure of one super-peer affects only its group, and weak peers can re-attach to another one.'},
+
+{t:'Edge server systems',
+ steps:['Users are spread across the world. A server far away is <b>slow</b>.',
+  'Put <b>edge servers</b> at the "edge" of the Internet, close to users, e.g. inside an ISP.',
+  'The main <b>origin server</b> keeps the master copy; edge servers keep <b>copies</b> of popular content.',
+  'Users are served by the <b>nearest edge</b>: lower delay and less load on the origin.',
+  '💡 Edge = bring the content <b>closer</b> to the user. We go deeper in Week 14 (CDNs).'],
+ vis:(k)=>{const n=[{x:260,y:45,t:'Origin',r:32,c:P,fs:12},{x:110,y:160,t:'Edge',r:24,c:A,fs:11},{x:410,y:160,t:'Edge',r:24,c:A,fs:11},{x:50,y:260,t:'👤',r:16,c:B},{x:160,y:265,t:'👤',r:16,c:B},{x:360,y:265,t:'👤',r:16,c:B},{x:470,y:260,t:'👤',r:16,c:B}];
+  if(k===1)return V(net([n[0],n[3],n[4],n[5],n[6]],[[0,1,K,2,true],[0,2,K,2,true],[0,3,K,2,true],[0,4,K,2,true]])+'<div class="sub c-k">every user goes all the way to the origin</div>');
+  const e=[[0,1,P,2.5],[0,2,P,2.5],[1,3,k>=4?T:'rgba(171,193,215,.4)',k>=4?3:2],[1,4,k>=4?T:'rgba(171,193,215,.4)',k>=4?3:2],[2,5,k>=4?T:'rgba(171,193,215,.4)',k>=4?3:2],[2,6,k>=4?T:'rgba(171,193,215,.4)',k>=4?3:2]];
+  return V(net(n,e)+'<div class="sub">'+['','edge servers near the users','origin = master copy · edges = copies','served from the nearest edge ⚡','closer = faster'][k-1]+'</div>');},
+ notes:'Example: YouTube or Netflix caches inside Pakistani ISPs. Connects naming (DNS picks the nearest edge) to Week 14.'},
+
+{t:'Collaborative systems: BitTorrent',
+ steps:['A big file is cut into small <b>pieces</b>.',
+  'A new peer asks the <b>tracker</b>: "Who has this file?" The tracker gives a list of peers (the <b>swarm</b>).',
+  'Peers <b>swap pieces</b>: while downloading, you also upload to others.',
+  'Rule: "<b>tit-for-tat</b>": you get faster downloads from peers you upload to.',
+  '💡 The more people download, the <b>faster</b> it gets. That is collaboration!'],
+ vis:(k)=>{if(k===1)return V('<div class="row">'+'🟦🟦🟦🟦🟦🟦🟦🟦'.split('').filter(x=>x.trim()).map(()=>'<span class="pieces"><i class="have"></i></span>').join('')+'</div><div class="sub">file.iso → 8 pieces</div>');
+  if(k===2)return V(boxes(['💻 New peer','📋 Tracker','👥 Swarm list'],[1]));
+  if(k===4)return V('<div class="mid">🤝 You help me, I help you</div><div class="sub">peers who do not upload get slower downloads</div>');
+  if(k===5)return V('<div class="big c-t">More users = faster</div><div class="sub">opposite of client-server!</div>');
+  return V(mesh(true)+'<div class="sub">everyone uploads and downloads pieces</div>');},
+ notes:'BitTorrent is a hybrid collaborative system: tracker = server, transfer = P2P. Modern clients can also use a DHT instead of a tracker (trackerless).'},
+
+{t:'Try it: BitTorrent swarm',
+ steps:['The <b>Seed</b> has all 8 pieces. Peers A, B and C have none.',
+  'Press <b>▶ Next round</b>. In each round, every peer downloads <b>one</b> missing piece from someone who has it.',
+  'After <b>3 rounds</b>, press <b>Seed leaves</b>. Can A, B and C still finish? Keep pressing <b>▶ Next round</b>.',
+  'Look at <b>uploads by the seed</b> vs uploads by peers.',
+  '💡 Peers share the load. The seed does not have to send the whole file to everyone.'],
+ widget:'torrent',
+ notes:'In client-server, the server would send 3 x 8 = 24 pieces. In the swarm, the seed sends far fewer. If the seed leaves after every piece exists somewhere in the swarm, the peers can still finish.'},
+
+{t:'Comparing the three architecture families',
+ steps:['<b>Centralized / client-server</b>: easy to manage, but a bottleneck and single point of failure.',
+  '<b>Decentralized / P2P</b>: no single point of failure and scales well, but hard to search and control.',
+  '<b>Hybrid</b> (super-peer, edge, BitTorrent): a balance of control and scale.',
+  '💡 Most big real systems today are <b>hybrid</b>.'],
+ vis:(k)=>{const r=[['Centralized','Easy','Low','Low','University portal'],['Decentralized (P2P)','Hard','High','High','Bitcoin, Gnutella'],['Hybrid','Medium','High','Medium–High','Skype, BitTorrent, CDN']];
+  return V('<table class="tbl"><tr><th>Family</th><th>Control</th><th>Scale</th><th>Survives failure?</th><th>Example</th></tr>'+r.map((x,i)=>'<tr class="'+(i===k-1||(k===4&&i===2)?'hl':'')+'" style="opacity:'+(i<k||k===4?1:.25)+'"><td><b>'+x[0]+'</b></td><td>'+x[1]+'</td><td>'+x[2]+'</td><td>'+x[3]+'</td><td>'+x[4]+'</td></tr>').join('')+'</table>');},
+ notes:'Bring the Week 10 table together with today. Ask: which one would you choose for a national exam result portal, and why?'},
+
+{t:'Case check: pick the architecture',
+ steps:['Q1. Millions of people download a free 4 GB Linux file at launch.',
+  'Q2. A video-call app: most users are on weak mobile networks; a few computers are powerful and always online.',
+  'Q3. A streaming site wants videos to load fast for users in Lahore, Karachi and Peshawar.',
+  'Q4. A digital currency with no bank or owner in control.',
+  '💡 All correct? You are ready for <b>Assignment 3</b>, due this week.'],
+ widget:'quiz',
+ notes:'Same reasoning as Assignment 3. Ask students to justify answers with one benefit and one limitation.'},
+
+{t:'Week 12 summary',
+ steps:['<b>P2P</b>: every peer is a client and a server. No single point of failure.',
+  '<b>Overlay network</b>: logical links on top of the Internet.',
+  '<b>Unstructured</b> = flooding (simple, noisy). <b>Structured</b> = DHT ring (≈ log N hops).',
+  '<b>Hybrid</b>: super-peers, edge servers, BitTorrent (tracker + swarm).',
+  '💡 📌 <b>Assignment 3 due</b> this week. Next week: <b>Distributed file systems</b> (NFS, GFS).'],
+ vis:(k)=>V(k<5?mesh(true):'<div class="row"><div class="box hl" style="font-size:18px">📝 Assignment 3<br><span class="sub">due this week</span></div><div class="box ok" style="font-size:18px">⏭ Week 13<br><span class="sub">NFS · CFS · GFS</span></div></div><div class="big c-p">Thank you! 🙂</div>'),
+ notes:'Recap and remind about Assignment 3 submission.'}
+];
+const QZ=[
+ {o:['Client-server','Collaborative P2P (BitTorrent)','Centralized mainframe','Edge servers only'],a:1,e:'BitTorrent: more downloaders = more uploaders = faster.'},
+ {o:['Super-peer network','Pure flooding','Three-tier','Centralized'],a:0,e:'Strong, always-online machines become super-peers (like early Skype).'},
+ {o:['Unstructured P2P','Edge server system','Two-tier','Super-peer'],a:1,e:'Edge servers keep copies close to users in each city.'},
+ {o:['Decentralized P2P','Client-server','Three-tier','Centralized'],a:0,e:'No single owner: a fully decentralized peer network (e.g. Bitcoin).'}
+];
+
+/* ============ RING (DHT) ============ */
+const RN=[1,8,14,21,32,38,42,48,51,56],M=64;
+const succ=k=>{k=((k%M)+M)%M;for(const n of RN)if(n>=k)return n;return RN[0];};
+const nxt=n=>RN[(RN.indexOf(n)+1)%RN.length];
+const inOC=(x,a,b)=>a<b?(x>a&&x<=b):(x>a||x<=b);
+const inOO=(x,a,b)=>a<b?(x>a&&x<b):(x>a||x<b);
+function lookup(start,key,fingers){const path=[start];let n=start,g=0;
+ while(!inOC(key,n,nxt(n))&&g++<20){let m=nxt(n);if(fingers){for(let i=5;i>=0;i--){const f=succ(n+2**i);if(inOO(f,n,key)){m=f;break;}}}path.push(m);n=m;}
+ path.push(nxt(n));return path;}
+function ringSvg(o){const cx=270,cy=150,R=118;const pos=id=>{const a=id/M*Math.PI*2-Math.PI/2;return [cx+Math.cos(a)*R,cy+Math.sin(a)*R];};
+ let s='<svg viewBox="0 0 540 300" width="540" height="300" style="max-width:100%"><circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="none" stroke="rgba(171,193,215,.3)" stroke-width="2"/>';
+ const p=o.path||[];for(let i=1;i<p.length;i++){const a=pos(p[i-1]),b=pos(p[i]);s+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+A+'" stroke-width="3" marker-end="url(#ah)"/>';}
+ s+='<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="'+A+'"/></marker></defs>';
+ if(o.key!=null){const q=pos(o.key);s+='<rect x="'+(q[0]-7)+'" y="'+(q[1]-7)+'" width="14" height="14" transform="rotate(45 '+q[0]+' '+q[1]+')" fill="'+K+'"/><text x="'+(cx+(q[0]-cx)*0.78)+'" y="'+(cy+(q[1]-cy)*0.78+4)+'" text-anchor="middle" font-size="12" font-weight="800" fill="'+K+'" font-family="Inter,Segoe UI,Arial">key '+o.key+'</text>';}
+ RN.forEach(n=>{const q=pos(n);const own=n===o.owner,on=p.includes(n);s+='<circle cx="'+q[0]+'" cy="'+q[1]+'" r="16" fill="#13213f" stroke="'+(own?T:on?A:B)+'" stroke-width="'+(own||on?3:2)+'"/><text x="'+q[0]+'" y="'+(q[1]+4.5)+'" text-anchor="middle" font-size="12" font-weight="800" fill="'+(own?T:on?A:B)+'" font-family="Inter,Segoe UI,Arial">'+n+'</text>';});
+ return s+'</svg>';}
+
+/* ============ ENGINE ============ */
+let cur=0,k=1;const seen=new Set([0]);
+const $=id=>document.getElementById(id);
+const dots=$('dots');
+S.forEach((s,i)=>{const b=document.createElement('button');b.textContent=i+1;b.title=s.t;b.onclick=()=>go(i,1);dots.appendChild(b);});
+function fit(){const sc=Math.min(innerWidth/1300,innerHeight/780);$('frame').style.transform='scale('+sc+')';}
+addEventListener('resize',fit);fit();
+let widgetSlide=-1;
+function render(){
+ const s=S[cur],n=s.steps.length;
+ $('kicker').textContent='Week 12 · Slide '+(cur+1)+' of '+S.length;
+ $('title').textContent=s.t;
+ $('stepLbl').textContent='STEP '+k+' OF '+n;
+ $('bars').innerHTML=s.steps.map((_,i)=>'<i class="'+(i<k?'on':'')+'"></i>').join('');
+ $('steps').innerHTML=s.steps.slice(0,k).map((t,i)=>'<div class="st '+(i===k-1?'cur':'')+(t.startsWith('💡')?' idea':'')+'"><span class="n">'+(i+1)+'</span><span>'+t+'</span></div>').join('');
+ const done=k>=n;
+ $('hint').className='lefthint'+(done?' done':'');
+ $('hint').innerHTML=done?'✓ Slide complete. Press <kbd>Space</kbd> for the next slide':'Press <kbd>Space</kbd> for the next step';
+ $('pos').textContent='Slide '+(cur+1)+'/'+S.length+' · step '+k+'/'+n;
+ const nb=$('bNext');nb.textContent=done?'Next slide →':'Next step →';nb.classList.toggle('slide',done);
+ if(cur===S.length-1&&done)nb.textContent='The end ✓';
+ [...dots.children].forEach((b,i)=>{b.classList.toggle('on',i===cur);b.classList.toggle('seen',seen.has(i));});
+ if(s.widget){if(widgetSlide!==cur){$('right').innerHTML='';W[s.widget]($('right'));widgetSlide=cur;}if(W[s.widget].step)W[s.widget].step(k);}
+ else{widgetSlide=-1;const v=typeof s.vis==='function'?s.vis(k):s.vis[Math.min(k,s.vis.length)-1];$('right').innerHTML=v;}
+ $('mSlide').textContent='Slide '+(cur+1);$('mText').textContent=s.notes||'';
+}
+function go(i,step){cur=Math.max(0,Math.min(S.length-1,i));k=step==='end'?S[cur].steps.length:step;seen.add(cur);stopAll();widgetSlide=-1;render();}
+function next(){if(k<S[cur].steps.length){k++;render();}else if(cur<S.length-1)go(cur+1,1);}
+function back(){if(k>1){k--;render();}else if(cur>0)go(cur-1,'end');}
+$('bNext').onclick=next;$('bBack').onclick=back;
+$('bNotes').onclick=()=>$('modal').classList.add('on');$('mClose').onclick=()=>$('modal').classList.remove('on');
+$('modal').onclick=e=>{if(e.target.id==='modal')$('modal').classList.remove('on');};
+$('bFs').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();else document.exitFullscreen();};
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+ if([' ','ArrowRight','PageDown','Enter'].includes(e.key)){e.preventDefault();next();}
+ else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();back();}
+ else if(e.key==='Escape')$('modal').classList.remove('on');
+ else if(e.key==='n'||e.key==='N')$('modal').classList.toggle('on');
+ else if(e.key==='f'||e.key==='F')$('bFs').click();});
+let tx=null;addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+addEventListener('touchend',e=>{if(tx===null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>60)(d<0?next:back)();tx=null;});
+
+/* ============ WIDGETS ============ */
+const timers=[];function stopAll(){timers.forEach(t=>{clearTimeout(t);clearInterval(t);});timers.length=0;}
+const W={};
+
+/* --- flooding --- */
+W.flood=function(el){
+ const N=[['A',50,150],['B',140,70],['C',140,230],['D',240,35],['E',240,150],['F',240,265],['G',340,80],['H',340,215],['I',430,35],['J',430,140],['K',430,255],['L',500,190]];
+ const E=[[0,1],[0,2],[1,3],[1,4],[2,4],[2,5],[3,6],[4,6],[4,7],[5,7],[6,8],[6,9],[7,9],[7,10],[4,9],[9,11],[10,11],[8,9]];
+ const adj=N.map((_,i)=>E.filter(e=>e.includes(i)).map(e=>e[0]===i?e[1]:e[0]));
+ el.innerHTML='<div class="vis" style="gap:8px"><div class="row" style="gap:6px">TTL: <select id="fT">'+[1,2,3,4,5].map(v=>'<option'+(v===3?' selected':'')+'>'+v+'</option>').join('')+'</select><button class="btn t" id="fGo">▶ Flood</button><button class="btn" id="fR">↺ Reset</button></div><div id="fG"></div><div class="row"><span class="pill">Messages: <b id="fM" class="c-a">0</b></span><span class="pill">Peers reached: <b id="fP" class="c-t">0</b>/11</span></div><div class="log" id="fL"></div></div>';
+ const draw=(reached,frontier,found)=>{const nodes=N.map((n,i)=>({x:n[1],y:n[2],t:n[0]+(i===11?'🎵':''),c:i===0?P:found&&i===11?T:frontier.includes(i)?A:reached.has(i)?T:i===11?K:B,r:i===11?22:19}));
+  el.querySelector('#fG').innerHTML=net(nodes,E.map(e=>[e[0],e[1],reached.has(e[0])&&reached.has(e[1])?'rgba(69,227,194,.55)':'rgba(171,193,215,.3)',2]),{w:540,h:300});};
+ const reset=()=>{stopAll();draw(new Set([0]),[],false);el.querySelector('#fM').textContent=0;el.querySelector('#fP').textContent=0;el.querySelector('#fL').innerHTML='<span class="w">A asks: "who has song.mp3?" Pick a TTL and press ▶ Flood.</span>';};
+ el.querySelector('#fR').onclick=reset;
+ el.querySelector('#fGo').onclick=()=>{reset();const ttl=+el.querySelector('#fT').value;const reached=new Set([0]);let front=[0],msgs=0,hop=0,found=false;const log=el.querySelector('#fL');log.innerHTML='Flooding with TTL = '+ttl;
+  const tick=()=>{if(hop>=ttl||found||!front.length){log.innerHTML+='<br>'+(found?'<span class="ok">✓ Found at L after '+hop+' hops, using '+msgs+' messages.</span>':'<span class="bad">✘ TTL ran out after '+hop+' hops. Not found! ('+msgs+' messages wasted)</span>');log.scrollTop=log.scrollHeight;return;}
+   hop++;const nf=[];front.forEach(f=>{adj[f].forEach(nb=>{msgs++;if(!reached.has(nb)){reached.add(nb);nf.push(nb);}});});
+   front=nf;if(reached.has(11))found=true;draw(reached,front,found);
+   el.querySelector('#fM').textContent=msgs;el.querySelector('#fP').textContent=reached.size-1;
+   log.innerHTML+='<br>Hop '+hop+': reached '+(nf.map(i=>N[i][0]).join(', ')||'none')+' · total messages '+msgs;log.scrollTop=log.scrollHeight;
+   timers.push(setTimeout(tick,1000));};
+  timers.push(setTimeout(tick,400));};
+ reset();
+};
+
+/* --- DHT --- */
+W.dht=function(el){
+ const files=['song.mp3','lecture.pdf','photo.jpg','notes.txt','video.mp4','game.zip'];
+ const h=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))%M,7);
+ el.innerHTML='<div class="vis" style="gap:8px"><div class="row" style="gap:6px"><select id="dF">'+files.map(f=>'<option>'+f+'</option>').join('')+'</select><select id="dM"><option value="0">Next peer only</option><option value="1">Shortcuts (finger table)</option></select><button class="btn t" id="dGo">▶ Lookup from peer 8</button></div><div id="dG"></div><div class="row"><span class="pill">Key: <b id="dK" class="c-k">-</b></span><span class="pill">Stored at peer: <b id="dO" class="c-t">-</b></span><span class="pill">Hops: <b id="dH" class="c-a">-</b></span></div><div class="log" id="dL"></div></div>';
+ const q=s=>el.querySelector(s);
+ const show=()=>{const key=h(q('#dF').value);q('#dK').textContent=key;q('#dO').textContent=succ(key);q('#dH').textContent='-';q('#dG').innerHTML=ringSvg({key,owner:null,path:[]});q('#dL').innerHTML='hash("'+q('#dF').value+'") = <span class="bad">'+key+'</span>. Press ▶ Lookup.';};
+ q('#dF').onchange=show;q('#dM').onchange=show;
+ q('#dGo').onclick=()=>{stopAll();const key=h(q('#dF').value),fing=q('#dM').value==='1',path=lookup(8,key,fing),own=path[path.length-1];
+  q('#dL').innerHTML='Mode: '+(fing?'<span class="w">shortcuts</span>':'<span class="w">next peer only</span>')+' · looking for key '+key;
+  let i=1;const step=()=>{q('#dG').innerHTML=ringSvg({key,owner:i>=path.length?own:null,path:path.slice(0,i)});
+   if(i>1)q('#dL').innerHTML+='<br>hop '+(i-1)+': peer '+path[i-2]+' → peer '+path[i-1];
+   if(i>=path.length){q('#dH').textContent=path.length-1;q('#dL').innerHTML+='<br><span class="ok">✓ Peer '+own+' stores key '+key+'. '+(path.length-1)+' hops.</span>';q('#dL').scrollTop=1e4;return;}
+   q('#dL').scrollTop=1e4;i++;timers.push(setTimeout(step,800));};
+  step();};
+ show();
+};
+
+/* --- BitTorrent --- */
+W.torrent=function(el){
+ const NP=8;let peers,round,seedUp,peerUp,seedOn;
+ const names=['🌱 Seed','💻 Peer A','💻 Peer B','💻 Peer C'];
+ el.innerHTML='<div class="vis" style="gap:10px"><div class="row" style="gap:6px"><button class="btn t" id="tN">▶ Next round</button><button class="btn k" id="tS">🚪 Seed leaves</button><button class="btn" id="tR">↺ Reset</button></div><div id="tP" style="display:grid;gap:10px;width:94%"></div><div class="row"><span class="pill">Round: <b id="tRd" class="c-p">0</b></span><span class="pill">Uploads by seed: <b id="tSU" class="c-k">0</b></span><span class="pill">Uploads by peers: <b id="tPU" class="c-t">0</b></span></div><div class="log" id="tL"></div></div>';
+ const q=s=>el.querySelector(s);
+ const draw=(fresh)=>{q('#tP').innerHTML=peers.map((p,i)=>'<div class="peerrow '+(i===0&&!seedOn?'gone':'')+'"><span>'+names[i]+'</span><span class="pieces">'+p.map((h,j)=>'<i class="'+(fresh&&fresh[i]===j?'new':h?'have':'')+'"></i>').join('')+'</span><span class="'+(p.every(Boolean)?'c-t':'c-a')+'">'+(p.every(Boolean)?'✓ done':p.filter(Boolean).length+'/8')+'</span></div>').join('');
+  q('#tRd').textContent=round;q('#tSU').textContent=seedUp;q('#tPU').textContent=peerUp;};
+ const reset=()=>{peers=[Array(NP).fill(true),Array(NP).fill(false),Array(NP).fill(false),Array(NP).fill(false)];round=0;seedUp=0;peerUp=0;seedOn=true;draw();q('#tL').innerHTML='<span class="w">The seed has the whole file. Press ▶ Next round.</span>';};
+ q('#tR').onclick=reset;
+ q('#tS').onclick=()=>{if(!seedOn)return;seedOn=false;draw();const all=[...Array(NP).keys()].every(j=>peers.slice(1).some(p=>p[j]));q('#tL').innerHTML+='<br><span class="bad">🚪 Seed left the swarm.</span> '+(all?'<span class="ok">Every piece still exists among A, B and C, so they can finish!</span>':'<span class="bad">Some pieces exist nowhere now, so the peers cannot finish.</span>');q('#tL').scrollTop=1e4;};
+ q('#tN').onclick=()=>{const before=peers.map(p=>p.slice());const fresh=[null,null,null,null];round++;let any=false;
+  for(let i=1;i<4;i++){const miss=[...Array(NP).keys()].filter(j=>!before[i][j]);if(!miss.length)continue;
+   const pc=miss.map(j=>({j,src:[1,2,3].filter(x=>x!==i&&before[x][j]).concat(seedOn&&before[0][j]?[0]:[])})).filter(o=>o.src.length);
+   if(!pc.length)continue;const cnt=j=>[1,2,3].filter(x=>peers[x][j]).length;pc.forEach(o=>o.r=cnt(o.j)+Math.random()*0.5);pc.sort((a,b)=>a.r-b.r);const pick=pc[0];
+   const src=pick.src.find(x=>x!==0)!==undefined&&Math.random()<0.75?pick.src.find(x=>x!==0):pick.src[pick.src.length-1];
+   peers[i][pick.j]=true;fresh[i]=pick.j;any=true;if(src===0)seedUp++;else peerUp++;
+   q('#tL').innerHTML+='<br>Round '+round+': '+names[i].slice(2)+' got piece '+(pick.j+1)+' from '+names[src].slice(2);}
+  if(!any)q('#tL').innerHTML+='<br>'+(peers.slice(1).every(p=>p.every(Boolean))?'<span class="ok">✓ Everyone has the full file! The seed uploaded only '+seedUp+' pieces instead of 24.</span>':'<span class="bad">No progress: missing pieces exist nowhere.</span>');
+  draw(fresh);q('#tL').scrollTop=1e4;};
+ reset();
+};
+
+/* --- quiz --- */
+W.quiz=function(el){el.innerHTML='<div class="vis" id="qz" style="gap:10px;width:92%"></div>';};
+W.quiz.step=function(k){const box=document.getElementById('qz');if(!box)return;
+ if(k>QZ.length){box.innerHTML='<div style="font-size:70px">🏆</div><div class="big c-t">Well done!</div><div class="sub">Assignment 3 is due this week</div>';return;}
+ const q=QZ[k-1];box.innerHTML='<div class="kicker" style="color:var(--amber)">Question '+k+' of '+QZ.length+': choose the best architecture</div>'+q.o.map((t,i)=>'<button class="opt" data-i="'+i+'">'+String.fromCharCode(65+i)+'. '+t+'</button>').join('')+'<div class="fb" id="qfb"></div>';
+ box.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{box.querySelectorAll('.opt').forEach(x=>x.classList.remove('right','wrong'));const ok=+b.dataset.i===q.a;b.classList.add(ok?'right':'wrong');
+  const f=box.querySelector('#qfb');f.style.color=ok?'var(--teal)':'var(--pink)';f.textContent=ok?'✔ Correct! '+q.e+' Press Space for the next question.':'✘ Not quite. Try again.';});};
+
+render();
+</script>
+</body>
+</html>
