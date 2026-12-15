@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CS426 Week 13 | Distributed File Systems Made Simple</title>
+<style>
+:root{color-scheme:dark;--bg:#080f24;--bg2:#030814;--panel:#0f1a33;--panel2:#13213f;--line:rgba(171,193,215,.18);
+ --ink:#eef6ff;--muted:#abc1d7;--teal:#45e3c2;--amber:#ffcc77;--pink:#ff8fa8;--purple:#b7a0ff;--blue:#7cc4ff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg2);color:var(--ink);font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;overflow:hidden}
+.stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+.frame{width:1280px;height:760px;flex:none;transform-origin:center;background:radial-gradient(ellipse at 80% 0%,#1a1640 0%,var(--bg) 55%);border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.top{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line)}
+.logo{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--purple),var(--teal));color:#081026;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:16px}
+.brand b{display:block;font-size:14px;letter-spacing:.06em;font-weight:800}
+.brand span{font-size:11.5px;color:var(--muted)}
+.dots{margin-left:auto;display:flex;gap:5px}
+.dots button{width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:10.5px;font-weight:700;cursor:pointer}
+.dots button.seen{color:var(--ink);border-color:rgba(171,193,215,.4)}
+.dots button.on{background:var(--purple);color:#14102b;border-color:var(--purple)}
+.tbtn{height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:13px;font-weight:700;cursor:pointer}
+.tbtn:hover{border-color:var(--purple)}
+.main{flex:1;display:flex;flex-direction:column;padding:14px 26px 10px;min-height:0}
+.kicker{font-size:12.5px;font-weight:800;letter-spacing:.12em;color:var(--purple);text-transform:uppercase}
+h1{font-size:36px;font-weight:900;margin:4px 0 12px;letter-spacing:-.01em}
+.cols{flex:1;display:grid;grid-template-columns:1fr 1.08fr;gap:16px;min-height:0}
+.pane{background:rgba(15,26,51,.75);border:1px solid var(--line);border-radius:14px;padding:16px;min-height:0;position:relative;overflow:hidden}
+.left{display:flex;flex-direction:column}
+.stephead{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--muted);margin-bottom:12px}
+.bars{display:flex;gap:4px}.bars i{width:22px;height:6px;border-radius:99px;background:rgba(171,193,215,.2)}.bars i.on{background:var(--purple)}
+.steps{display:flex;flex-direction:column;gap:9px}
+.st{display:flex;gap:12px;align-items:flex-start;background:rgba(19,33,63,.8);border:1px solid var(--line);border-radius:11px;padding:10px 12px;font-size:16.5px;line-height:1.42;animation:in .35s ease}
+.st .n{flex:none;width:24px;height:24px;border-radius:7px;background:rgba(69,227,194,.18);color:var(--teal);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.st.cur{background:rgba(255,204,119,.12);border-color:rgba(255,204,119,.55)}
+.st.cur .n{background:var(--amber);color:#2a1a00}
+.st.cur.idea{background:rgba(183,160,255,.14);border-color:rgba(183,160,255,.6)}
+.st.cur.idea .n{background:var(--purple);color:#14102b}
+.st b{color:#fff}
+.steps.many{gap:6px}.steps.many .st{font-size:15.5px;line-height:1.36;padding:7px 11px}
+.parts{margin-left:auto;display:flex;gap:6px}
+.parts+.dots{margin-left:8px}
+.pbtn{height:30px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--muted);font-weight:800;font-size:12.5px;cursor:pointer}
+.pbtn.on{background:var(--teal);border-color:var(--teal);color:#062a22}
+.modal .card{max-height:86vh;overflow:auto}
+.notes{font-size:15.5px;line-height:1.55;color:#dbe8f6}
+.notes h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);margin:14px 0 6px}
+.notes h3:first-child{margin-top:0}
+.notes ul{margin:0 0 4px 22px}
+.notes li{margin:3px 0}
+.notes b{color:#fff}
+.notes p{font-size:15.5px;margin:0}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.lefthint{margin-top:auto;font-size:13px;color:var(--muted);font-weight:600;padding-top:8px}
+.lefthint.done{color:var(--teal)}
+kbd{display:inline-block;border:1px solid rgba(171,193,215,.45);border-radius:6px;padding:1px 8px;font-family:inherit;font-size:12px;font-weight:800;color:var(--ink);background:var(--panel2);margin:0 3px}
+.right{display:flex;align-items:center;justify-content:center}
+.vis{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;animation:in .4s ease}
+.bottom{display:flex;align-items:center;gap:14px;padding:12px 26px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.bottom .pos{margin-left:auto;font-weight:700;color:var(--ink)}
+.navb{height:38px;padding:0 18px;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.navb.next{background:var(--purple);color:#14102b;border-color:var(--purple)}
+.navb.next.slide{background:var(--teal);border-color:var(--teal);color:#062a22}
+.big{font-size:46px;font-weight:900;line-height:1.15}
+.mid{font-size:26px;font-weight:800;line-height:1.3}
+.sub{font-size:17px;color:var(--muted);font-weight:600}
+.c-t{color:var(--teal)}.c-a{color:var(--amber)}.c-p{color:var(--purple)}.c-k{color:var(--pink)}.c-b{color:var(--blue)}
+.box{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:16px;font-weight:600;transition:all .3s}
+.box.hl{border-color:var(--amber);box-shadow:0 0 0 3px rgba(255,204,119,.18);background:rgba(255,204,119,.1)}
+.box.ok{border-color:var(--teal);background:rgba(69,227,194,.1)}
+.box.bad{border-color:var(--pink);background:rgba(255,143,168,.1)}
+.box.dim{opacity:.3}
+.row{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+.arr{color:var(--purple);font-size:24px;font-weight:900}
+.mono{font-family:Consolas,"Cascadia Code",monospace}
+.tbl{width:100%;border-collapse:collapse;font-size:15px;text-align:left}
+.tbl th{color:var(--purple);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;padding:7px 9px;border-bottom:1px solid var(--line)}
+.tbl td{padding:7px 9px;border-bottom:1px solid var(--line)}
+.tbl tr.hl td{background:rgba(255,204,119,.1)}
+.pill{display:inline-block;padding:5px 12px;border-radius:99px;border:1px solid var(--line);background:var(--panel2);font-size:14px;font-weight:700}
+.btn{height:34px;padding:0 13px;border-radius:10px;border:1px solid var(--purple);background:rgba(183,160,255,.15);color:var(--ink);font-weight:800;font-size:13.5px;cursor:pointer}
+.btn:hover{background:rgba(183,160,255,.3)}
+.btn.on{background:var(--purple);color:#14102b}
+.btn.t{border-color:var(--teal);background:rgba(69,227,194,.12)}
+.btn.k{border-color:var(--pink);background:rgba(255,143,168,.12)}
+select{height:34px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-weight:700;font-size:13.5px;padding:0 8px;font-family:inherit}
+.log{width:100%;background:#050b1a;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-family:Consolas,monospace;font-size:13px;text-align:left;line-height:1.5;height:92px;overflow:auto;color:#cfe3f5}
+.log .ok{color:var(--teal)}.log .bad{color:var(--pink)}.log .w{color:var(--amber)}
+.opt{width:100%;text-align:left;padding:12px 16px;border-radius:11px;border:1.5px solid var(--line);background:var(--panel2);color:var(--ink);font-size:16.5px;font-weight:600;cursor:pointer}
+.opt:hover{border-color:var(--purple)}
+.opt.right{border-color:var(--teal);background:rgba(69,227,194,.14)}
+.opt.wrong{border-color:var(--pink);background:rgba(255,143,168,.12)}
+.fb{min-height:24px;font-size:15.5px;font-weight:700}
+.pieces{display:flex;gap:3px}.pieces i{width:22px;height:18px;border-radius:4px;background:rgba(171,193,215,.15);border:1px solid var(--line);transition:background .3s}
+.pieces i.have{background:var(--teal);border-color:var(--teal)}.pieces i.new{background:var(--amber);border-color:var(--amber)}
+.peerrow{display:grid;grid-template-columns:120px 1fr 60px;gap:10px;align-items:center;width:100%;text-align:left;font-weight:700;font-size:14.5px}
+.peerrow.gone{opacity:.3}
+.modal{position:fixed;inset:0;background:rgba(3,8,20,.75);display:none;align-items:center;justify-content:center;z-index:50}
+.modal.on{display:flex}
+.modal .card{width:min(860px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 26px}
+.modal h2{font-size:20px;display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.modal h2 span{margin-left:auto;font-size:12px;color:var(--muted)}
+.modal p{font-size:16px;line-height:1.6;color:#dbe8f6}
+</style>
+</head>
+<body>
+<div class="stage"><div class="frame" id="frame">
+ <div class="top">
+  <div class="logo">CS</div>
+  <div class="brand"><b>CS426 · WEEK 13 · DISTRIBUTED FILE SYSTEMS</b><span>Air University · Week 13 · Part 1: DFS and NFS · Part 2: CFS and GFS</span></div>
+  <div class="parts" id="parts"></div><div class="dots" id="dots"></div>
+  <button class="tbtn" id="bNotes">☼ Notes</button>
+  <button class="tbtn" id="bFs" title="Full screen">⛶</button>
+ </div>
+ <div class="main">
+  <div class="kicker" id="kicker"></div>
+  <h1 id="title"></h1>
+  <div class="cols">
+   <div class="pane left"><div class="stephead"><span id="stepLbl"></span><span class="bars" id="bars"></span></div><div class="steps" id="steps"></div><div class="lefthint" id="hint"></div></div>
+   <div class="pane right" id="right"></div>
+  </div>
+ </div>
+ <div class="bottom">
+  <span><kbd>Space</kbd> or <kbd>→</kbd> = next step · <kbd>←</kbd> = back · dots jump to a slide · <kbd>N</kbd> notes · <kbd>1</kbd> <kbd>2</kbd> switch part</span>
+  <span class="pos" id="pos"></span>
+  <button class="navb" id="bBack">← Back</button>
+  <button class="navb next" id="bNext">Next step →</button>
+ </div>
+</div></div>
+<div class="modal" id="modal"><div class="card"><h2>Tutor notes <span id="mSlide"></span><button class="tbtn" id="mClose">✕ Close</button></h2><div id="mText" class="notes"></div></div></div>
+
+<script>
+/* ============ helpers ============ */
+const V=(h)=>'<div class="vis">'+h+'</div>';
+const boxes=(items,hi)=>'<div class="row">'+items.map((t,i)=>(i?'<span class="arr">→</span>':'')+'<div class="box '+(hi.includes(i)?'hl':(hi.length&&i>Math.max(...hi)?'dim':''))+'">'+t+'</div>').join('')+'</div>';
+/* small network drawing: nodes [{x,y,t,c}] edges [[i,j]] */
+function net(nodes,edges,o={}){const w=o.w||520,h=o.h||300;let s='<svg viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" style="max-width:100%">';
+ edges.forEach(e=>{const a=nodes[e[0]],b=nodes[e[1]];s+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+(e[2]||'rgba(171,193,215,.4)')+'" stroke-width="'+(e[3]||2)+'" '+(e[4]?'stroke-dasharray="5 5"':'')+'/>';});
+ nodes.forEach(n=>{const r=n.r||20;const col=n.c||'#7cc4ff';s+='<circle cx="'+n.x+'" cy="'+n.y+'" r="'+r+'" fill="#13213f" stroke="'+col+'" stroke-width="2.5"/><text x="'+n.x+'" y="'+(n.y+5)+'" text-anchor="middle" font-size="'+(n.fs||13)+'" font-weight="800" fill="'+col+'" font-family="Inter,Segoe UI,Arial">'+n.t+'</text>';});
+ return s+'</svg>';}
+const T='#45e3c2',A='#ffcc77',P='#b7a0ff',K='#ff8fa8',B='#7cc4ff';
+/* client-server star vs p2p mesh */
+const star=(fail)=>{const n=[{x:260,y:150,t:'S',r:28,c:fail?K:A,fs:16}];for(let i=0;i<6;i++){const a=i/6*Math.PI*2;n.push({x:260+Math.cos(a)*115,y:150+Math.sin(a)*105,t:'C',c:fail?'#5a6b80':B});}
+ return net(n,[1,2,3,4,5,6].map(i=>[0,i,fail?'rgba(255,143,168,.35)':'rgba(171,193,215,.45)',2,fail]));};
+const mesh=(hl)=>{const n=[];for(let i=0;i<7;i++){const a=i/7*Math.PI*2-Math.PI/2;n.push({x:260+Math.cos(a)*120,y:150+Math.sin(a)*112,t:'P'+(i+1),c:hl===true||hl===i?T:B});}
+ return net(n,[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,0],[0,3],[1,5],[2,6],[4,0]]);};
+
+/* ============ WEEK 13 helpers ============ */
+const stack=(items,hi)=>'<div style="display:flex;flex-direction:column;gap:6px;align-items:stretch;min-width:210px">'+items.map((t,i)=>(i?'<div class="arr" style="font-size:16px;line-height:1">↓</div>':'')+'<div class="box '+(hi.includes(i)?'hl':'')+'" style="padding:8px 12px;font-size:15px">'+t+'</div>').join('')+'</div>';
+const tree=(rows)=>'<div style="text-align:left;font-family:Consolas,monospace;font-size:17px;line-height:1.75;background:#050b1a;border:1px solid var(--line);border-radius:12px;padding:12px 22px;min-width:330px">'+rows.map(r=>'<div style="padding-left:'+(r[0]*26)+'px" class="'+(r[2]||'')+'">'+(r[0]?'└─ ':'')+r[1]+'</div>').join('')+'</div>';
+const disks=(n,bad,label)=>'<div class="row" style="gap:8px">'+Array.from({length:n},(_,i)=>'<div class="box '+(bad&&bad.includes(i)?'bad':'ok')+'" style="padding:10px 12px;font-size:22px">'+(bad&&bad.includes(i)?'💥':'🖴')+'</div>').join('')+'</div>'+(label?'<div class="sub">'+label+'</div>':'');
+const list=(rows,k,all)=>'<div style="display:grid;gap:8px;width:88%">'+rows.map((x,i)=>'<div class="box '+(i===k-1?'hl':i<k||all?'':'dim')+'" style="display:flex;justify-content:space-between;gap:12px;font-size:18px"><b>'+x[0]+'</b><span class="sub">'+x[1]+'</span></div>').join('')+'</div>';
+const table=(head,rows,k,all)=>'<table class="tbl"><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+rows.map((x,i)=>'<tr class="'+(i===k-1?'hl':'')+'" style="opacity:'+(i<k||all?1:.25)+'">'+x.map((c,j)=>'<td>'+(j?c:'<b>'+c+'</b>')+'</td>').join('')+'</tr>').join('')+'</table>';
+const cover=(icon,big,sub,chips)=>V('<div style="font-size:64px">'+icon+'</div><div class="big c-p">'+big+'</div><div class="sub">'+sub+'</div>'+(chips?'<div class="row">'+chips.map(c=>'<span class="pill">'+c+'</span>').join('')+'</div>':''));
+/* tutor notes: {goal, say:[], ex, ask:[], exam} */
+const NT=o=>(o.goal?'<h3>🎯 Goal of this slide</h3><p>'+o.goal+'</p>':'')+(o.say?'<h3>🗣 What to explain</h3><ul>'+o.say.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'')+(o.ex?'<h3>🌍 Real-life example</h3><p>'+o.ex+'</p>':'')+(o.ask?'<h3>❓ Ask the class</h3><ul>'+o.ask.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'')+(o.exam?'<h3>📝 Exam tip</h3><p>'+o.exam+'</p>':'');
+
+/* ==================== PART 1 ==================== */
+const S1=[
+{t:'Part 1: Distributed file systems and Sun NFS',
+ steps:['Last week: <b>P2P and hybrid</b> systems share <b>work</b> across many machines.',
+  'This week: how do many machines share <b>files</b>?',
+  'Part 1: what a <b>distributed file system (DFS)</b> must do, and how <b>Sun NFS</b> does it.',
+  'Part 2: <b>Clustered File Systems (CFS)</b> and the <b>Google File System (GFS)</b>.',
+  '💡 One question for the whole week: <b>"How can a file stored somewhere else feel like it is on my own PC?"</b>'],
+ vis:k=>k<=2?cover('🗂',k===1?'Week 12 → Week 13':'Sharing files','from sharing work to sharing files'):k===3?cover('🖥','Part 1','DFS goals · NFS',['transparency','mounting','RPC','caching']):k===4?cover('🗄','Part 2','CFS · GFS',['shared disk','locks','chunks','replicas']):cover('❓','Remote = local?','the question of the week'),
+ notes:NT({goal:'Set the scene and connect to Week 12.',
+  say:['Recap in one line: in Week 12, peers shared <b>work and bandwidth</b>.','This week the shared thing is <b>storage</b>: files and folders.','Show the plan: <b>Part 1</b> today (DFS basics + NFS), <b>Part 2</b> next class (Clustered FS + GFS).','Write the question of the week on the board and come back to it at the end.'],
+  ask:['Where are your university files right now? (Laptop, USB, Google Drive, lab PC?)','What happens if that one place fails?']})},
+
+{t:'Where do our files live?',
+ steps:['On your laptop, files live on <b>one local disk</b>.',
+  'If that disk <b>fails</b> or is <b>full</b>, or you sit at <b>another PC</b>, your files are lost or out of reach.',
+  'In a university lab, you want <b>the same files on any PC</b> you log in to.',
+  '💡 A <b>Distributed File System (DFS)</b> keeps files on <b>other machines</b> but makes them look like a <b>normal local folder</b>.'],
+ vis:k=>{if(k===1)return V('<div style="font-size:70px">💻🖴</div><div class="sub">one machine, one disk</div>');
+  if(k===2)return V(disks(1,[0],'disk failed → files lost'));
+  if(k===3)return V('<div class="row"><span class="pill">💻 Lab PC 1</span><span class="pill">💻 Lab PC 7</span><span class="pill">💻 Lab PC 23</span></div><div class="arr">⇣</div><div class="box hl" style="font-size:18px">📁 /home/ali &nbsp;(the same everywhere)</div>');
+  return V('<div class="row"><div class="box" style="font-size:18px">📁 Looks local</div><span class="arr">=</span><div class="box ok" style="font-size:18px">🖥🖥🖥 Stored remotely</div></div><div class="big c-p">Distributed File System</div>');},
+ notes:NT({goal:'Motivate the need for a DFS from the students\' own experience.',
+  say:['A <b>local file system</b> (NTFS, ext4) manages the disk inside one machine.','Problems with one local disk: <b>no sharing</b>, <b>no mobility</b> (only on this PC), <b>single point of failure</b>.','A <b>DFS</b> stores files on server machines but lets programs use them with the <b>normal file operations</b>.'],
+  ex:'Google Drive, OneDrive and the lab "home folder" all give the feeling that your files follow you to any device.',
+  ask:['Have you ever lost work because a USB drive or laptop disk failed?'],
+  exam:'Definition to remember: <b>a DFS lets programs store and access remote files exactly as they do local files.</b>'})},
+
+{t:'What should a DFS give us?',
+ steps:['<b>Sharing</b>: many users and programs can use the same files.',
+  '<b>Transparency</b>: remote files feel exactly like local files.',
+  '<b>Consistency</b>: everyone sees the correct, latest content.',
+  '<b>Replication</b>: keep copies, so one failure does not lose data.',
+  '<b>Performance and scalability</b>: fast for many users and lots of data.',
+  '💡 Five goals: <b>share · hide · agree · copy · scale</b>.'],
+ vis:k=>V(list([['👥 Sharing','many users, same files'],['🪄 Transparency','remote feels local'],['🤝 Consistency','everyone sees the latest'],['📑 Replication','copies survive failures'],['🚀 Performance','fast at large scale']],k,k===6)),
+ notes:NT({goal:'Give a checklist that we will use to judge NFS, CFS and GFS.',
+  say:['<b>Sharing</b>: the whole point of a DFS.','<b>Transparency</b>: details of the network are hidden (next slide).','<b>Consistency</b>: if two people use a file, do they see the same data?','<b>Replication</b>: copies give fault tolerance and faster reads.','<b>Performance and scalability</b>: speed close to a local disk, even with many users.','Other goals in the textbook: <b>heterogeneity</b>, <b>security</b>, <b>efficiency</b>.'],
+  ask:['Which of these five do you think is hardest? (Usually consistency together with replication.)'],
+  exam:'Source: Coulouris, Chapter 12, "File service requirements". Short questions often ask you to <b>list and explain 4 or 5 requirements</b>.'})},
+
+{t:'Transparency: what does a DFS hide?',
+ steps:['<b>Access</b>: the same open/read/write calls for local and remote files.',
+  '<b>Location</b>: the file name does not say which server holds it.',
+  '<b>Mobility</b>: files can move to another server; user names do not change.',
+  '<b>Performance</b>: it stays usable when the load goes up.',
+  '<b>Scaling</b>: more servers and users can be added without redesign.',
+  '💡 The user sees <b>one simple folder</b>; the DFS hides the rest.'],
+ vis:k=>V(table(['Type','Hides…','Example'],[['Access','same API for local and remote','<span class="mono">open("notes.txt")</span>'],['Location','no server name in the path','<span class="mono">/home/ali</span>, not srv3:/disk2'],['Mobility','files can move freely','server changed, path did not'],['Performance','fine under heavy load','caching'],['Scaling','grow step by step','add a server']],k,k===6)),
+ notes:NT({goal:'Make "transparency" concrete with one example per type.',
+  say:['Recall Week 10: transparency is a key design goal of distributed systems.','<b>Access transparency</b>: a program does not need a special "remote read" function.','<b>Location transparency</b>: the path name has no server name in it.','<b>Mobility transparency</b>: the admin can move files and nothing breaks for users.','<b>Performance</b> and <b>scaling</b> transparency: the system adapts to load and growth.'],
+  ask:['If a path looks like <span class="mono">\\\\server3\\share\\file.txt</span>, which transparency is broken? (<b>Location</b>.)'],
+  exam:'Expect "Explain any three types of transparency in a DFS, with examples." Use the table on this slide.'})},
+
+{t:'Naming: one tree, many servers',
+ steps:['Files are named by a <b>path</b>, e.g. <span class="mono">/home/ali/notes.txt</span>.',
+  'In a DFS, parts of the tree come from <b>different servers</b>.',
+  'A remote folder is <b>mounted</b> (attached) at a point in the local tree.',
+  'After mounting, users simply walk the path. They <b>do not know</b> which server they reached.',
+  '💡 Mounting = <b>plugging a remote folder</b> into your own directory tree.'],
+ vis:k=>{if(k===1)return V(tree([[0,'/'],[1,'home'],[2,'ali'],[3,'notes.txt','c-a']])+'<div class="sub">a path is a walk down the tree</div>');
+  if(k===2)return V('<div class="row"><div class="box">🖥 Server A<br><span class="sub">/export/ali</span></div><div class="box">🖥 Server B<br><span class="sub">/export/sara</span></div></div><div class="sub">pieces of the tree live on different machines</div>');
+  return V(tree([[0,'/'],[1,'bin'],[1,'usr'],[1,'home','c-a'],[2,'ali  ← from Server A','c-t'],[3,'notes.txt','c-t'],[2,'sara  ← from Server B','c-p']])+'<div class="sub">'+(k===3?'/home is the mount point':k===4?'the user only sees /home/ali/notes.txt':'remote folders, one tree')+'</div>');},
+ notes:NT({goal:'Explain naming (Week 11 link) and the idea of mounting.',
+  say:['Week 11 was about naming in general (DNS). File naming is the same idea: a <b>name is turned into a location</b>.','A path is resolved <b>one component at a time</b>: <span class="mono">/</span> → <span class="mono">home</span> → <span class="mono">ali</span> → <span class="mono">notes.txt</span>.','<b>Mounting</b> joins a remote directory tree onto a local directory, called the <b>mount point</b>.','Each client builds its <b>own name space</b> by choosing what to mount and where.'],
+  ex:'Plugging in a USB drive is local mounting: it appears as <b>E:</b> on Windows or <b>/media/usb</b> on Linux. NFS does the same thing for a folder on another computer.',
+  ask:['What if two clients mount the same server folder at different paths? (The same file has two names, which weakens location transparency.)']})},
+
+{t:'Sharing and consistency',
+ steps:['Ali and Sara open the <b>same file</b> at the same time.',
+  'Ali changes it. When does Sara <b>see</b> the change?',
+  '<b>UNIX semantics</b>: every read sees the latest write. Easy to understand, but costly over a network.',
+  '<b>Session semantics</b>: changes become visible to others only after the file is <b>closed</b>.',
+  '<b>Immutable files</b>: files never change; a new version is a new file. No conflicts!',
+  '💡 Stronger consistency = <b>more messages</b>. Every DFS picks a trade-off.'],
+ vis:k=>{if(k<=2)return V('<div class="row"><div class="box hl" style="font-size:18px">👨 Ali<br><span class="sub">'+(k===2?'writes "v2"':'reads')+'</span></div><span class="arr">⇄</span><div class="box" style="font-size:18px">📄 report.txt</div><span class="arr">⇄</span><div class="box" style="font-size:18px">👩 Sara<br><span class="sub">'+(k===2?'sees v1 or v2?':'reads')+'</span></div></div>');
+  return V(list([['UNIX semantics','latest write at once · costly'],['Session semantics','visible after close() · cheaper'],['Immutable files','never changes · simplest']],k-2,k===6));},
+ notes:NT({goal:'Introduce file-sharing semantics: what users see when a file is shared.',
+  say:['<b>UNIX semantics</b>: like one local disk. Each read returns the result of the last write. Over a network, every write would have to reach every reader immediately: <b>expensive</b>.','<b>Session semantics</b>: a "session" is from <span class="mono">open()</span> to <span class="mono">close()</span>. Others see your changes after you close. If two people write, the <b>last close wins</b>.','<b>Immutable files</b>: a file is never changed; editing creates a new version. Sharing is easy, but storage grows.','We will see: NFS ≈ session-like, CFS = UNIX-like with locks, GFS = append-only (close to immutable).'],
+  ex:'Two students edit the same Word file in a shared folder: one person\'s changes may overwrite the other\'s (last close wins).',
+  exam:'Tanenbaum, Chapter 11 (file-sharing semantics). A common question: "Compare UNIX semantics and session semantics."'})},
+
+{t:'Replication: keep more than one copy',
+ steps:['Store each file on <b>several servers</b>.',
+  'If one server <b>crashes</b>, read from another copy. No data lost.',
+  'Reads get <b>faster</b>: use the nearest or least busy copy.',
+  'But writes are <b>harder</b>: every copy must be updated, or copies disagree.',
+  '💡 Replication buys <b>availability and speed</b>, and costs <b>consistency work</b>.'],
+ vis:k=>{if(k===1)return V(disks(3,[],'📄 file.txt on 3 servers'));
+  if(k===2)return V(disks(3,[1],'one copy lost, two still serve'));
+  if(k===3)return V('<div class="row"><span class="pill">👤 Lahore → copy 1</span><span class="pill">👤 Karachi → copy 2</span><span class="pill">👤 Kamra → copy 3</span></div><div class="sub">read from the closest copy</div>');
+  if(k===4)return V('<div class="row"><div class="box ok">copy 1: v2</div><div class="box ok">copy 2: v2</div><div class="box bad">copy 3: v1 ⚠</div></div><div class="sub c-k">a missed update means a stale copy</div>');
+  return V('<div class="row"><div class="box ok" style="font-size:18px">✔ availability<br>✔ faster reads</div><div class="box bad" style="font-size:18px">✘ harder writes<br>✘ more storage</div></div>');},
+ notes:NT({goal:'Show replication as a trade-off, not a free win.',
+  say:['<b>Why replicate?</b> Fault tolerance (survive failures), availability (always reachable), performance (read nearby).','<b>Cost:</b> extra storage, and every write must update all copies (<b>replica consistency</b>).','Keep it short here. GFS (Part 2) uses <b>3 copies of every chunk</b>.'],
+  ask:['If you keep 3 copies, how much disk do you need for 1 TB of data? (<b>3 TB</b>.)']})},
+
+{t:'Sun NFS: the big picture',
+ steps:['<b>NFS</b> (Network File System) was built by Sun Microsystems in 1984. It is still used in labs and data centres.',
+  'Model: <b>client-server</b>. A server <b>exports</b> folders; clients <b>mount</b> them.',
+  'A program calls the normal <b>open / read / write</b>. It does not know the file is remote.',
+  'Inside the kernel, the <b>VFS</b> (Virtual File System) sends local files to the local disk and remote files to the <b>NFS client</b>.',
+  'The NFS client sends an <b>RPC</b> over the network. The <b>NFS server</b> does the work on its own disk.',
+  '💡 NFS = <b>RPC + VFS</b>: remote files behind the normal file calls.'],
+ vis:k=>{const c=['📝 Application','open() / read()','VFS','NFS client'],s=['NFS server','VFS','Local file system','🖴 disk'];
+  const hc=k===3?[0,1]:k===4?[2,3]:k>=5?[3]:[],hs=k>=5?[0,1,2,3]:[];
+  if(k===1)return V('<div class="big c-p">NFS</div><div class="sub">Sun Microsystems · 1984 · still used today</div>');
+  if(k===2)return V('<div class="row"><div class="box ok" style="font-size:18px">🖥 Server<br><span class="sub">exports /export/home</span></div><span class="arr">→</span><div class="box" style="font-size:18px">💻 Client<br><span class="sub">mounts it at /home</span></div></div>');
+  return V('<div class="row" style="align-items:flex-start;gap:18px"><div><div class="kicker" style="margin-bottom:6px">Client</div>'+stack(c,hc)+'</div><div style="align-self:center;text-align:center"><div class="arr" style="color:'+(k>=5?A:'var(--purple)')+'">⇄</div><div class="sub" style="font-size:13px">RPC<br>over network</div></div><div><div class="kicker" style="margin-bottom:6px">Server</div>'+stack(s,hs)+'</div></div>');},
+ notes:NT({goal:'Explain the NFS architecture layer by layer (Coulouris, Figure 12.8).',
+  say:['<b>Client-server</b>: the server owns the disk; clients use it over the network.','<b>VFS</b> (Virtual File System) is a layer inside the operating system kernel. It decides: is this file <b>local</b> (send it to ext4) or <b>remote</b> (send it to the NFS client)?','The <b>NFS client</b> turns a file operation into an <b>RPC</b> (remote procedure call, Week 2 IPC).','The <b>NFS server</b> receives the RPC and calls its own VFS and local file system.','Result: the application uses ordinary system calls → <b>access transparency</b>.'],
+  ex:'Linux lab machines often mount <span class="mono">/home</span> from one NFS server, so every student sees the same home folder on any PC.',
+  exam:'Draw the two stacks (client and server) with VFS, NFS client/server and RPC between them. This diagram is a classic exam question.'})},
+
+{t:'NFS mounting in action',
+ steps:['The server lists the folders it shares in an <b>export list</b>, e.g. <span class="mono">/export/home</span>.',
+  'The client runs: <span class="mono">mount server1:/export/home /home</span>',
+  'Now <span class="mono">/home/ali/notes.txt</span> on the client is really <span class="mono">/export/home/ali/notes.txt</span> on server1.',
+  'Mounting can happen <b>automatically</b> when a user first opens the folder (the <b>automounter</b>).',
+  '💡 Same idea as the lab: log in on any PC and <b>your /home</b> appears.'],
+ vis:k=>{if(k===1)return V(tree([[0,'server1:/'],[1,'export'],[2,'home','c-a'],[3,'ali'],[3,'sara']])+'<div class="sub">exported folder (in yellow)</div>');
+  if(k===2)return V('<div class="log" style="height:auto;font-size:16px">$ mount server1:/export/home /home<br><span class="ok">✓ mounted</span></div>');
+  if(k===3)return V('<div class="row" style="align-items:flex-start">'+tree([[0,'client:/'],[1,'bin'],[1,'home','c-a'],[2,'ali','c-t'],[3,'notes.txt','c-t']])+'<span class="arr" style="align-self:center">=</span>'+tree([[0,'server1:/'],[1,'export'],[2,'home','c-a'],[3,'ali','c-t'],[4,'notes.txt','c-t']])+'</div>');
+  if(k===4)return V('<div class="row"><div class="box">👤 cd /home/ali</div><span class="arr">→</span><div class="box hl">🔌 auto-mount</div><span class="arr">→</span><div class="box ok">📁 ready</div></div>');
+  return V('<div class="row"><span class="pill">💻 PC 1</span><span class="pill">💻 PC 2</span><span class="pill">💻 PC 3</span></div><div class="arr">⇣ mount</div><div class="box ok" style="font-size:18px">🖥 server1:/export/home</div>');},
+ notes:NT({goal:'Show the real commands behind mounting.',
+  say:['Server side: the file <span class="mono">/etc/exports</span> lists what is shared and with whom.','Client side: the <span class="mono">mount</span> command, or an entry in <span class="mono">/etc/fstab</span> to mount at boot.','A <b>mount service</b> on the server checks the request and returns the <b>file handle</b> of the exported folder.','<b>Automounter</b>: mounts a folder only when someone first uses it, and unmounts it when idle. This saves resources in big labs.'],
+  ask:['Why not mount every user\'s folder on every PC at boot time? (Thousands of mounts would be slow and waste resources.)']})},
+
+{t:'NFS access: file handles and RPCs',
+ steps:['To open <span class="mono">/home/ali/notes.txt</span>, the client sends <b>LOOKUP</b> RPCs, one path part at a time.',
+  'The server replies with a <b>file handle</b>: a fixed ID for that file (file system ID + i-node number + generation).',
+  'Reading: <span class="mono">READ(handle, offset, count)</span>. Writing: <span class="mono">WRITE(handle, offset, data)</span>.',
+  'The NFS (v3) server is <b>stateless</b>: it keeps no memory of who opened what. Each request carries all it needs.',
+  'So if the server <b>crashes and reboots</b>, clients just <b>retry</b>. Nothing to recover!',
+  '💡 Handle + offset in every request = <b>simple crash recovery</b>.'],
+ vis:k=>{const rows=[['LOOKUP(root, "home")','handle 0x11'],['LOOKUP(0x11, "ali")','handle 0x23'],['LOOKUP(0x23, "notes.txt")','handle 0x2A'],['READ(0x2A, 0, 4096)','4096 bytes']];
+  if(k<=3)return V('<table class="tbl"><tr><th>Client sends</th><th>Server replies</th></tr>'+rows.map((x,i)=>'<tr class="'+((k===1&&i<3)||(k===2&&i===2)||(k===3&&i===3)?'hl':'')+'" style="opacity:'+(i<3||k>=3?1:.25)+'"><td class="mono" style="font-size:14px">'+x[0]+'</td><td class="mono c-t" style="font-size:14px">'+x[1]+'</td></tr>').join('')+'</table>');
+  if(k===4)return V('<div class="box" style="font-size:16px">📨 READ(0x2A, 8192, 4096)</div><div class="sub">the request itself says which file and where</div><div class="box ok">🖥 server: no client table to remember</div>');
+  if(k===5)return V('<div class="row"><div class="box">📨 READ</div><span class="arr">→</span><div class="box bad">💥 reboot</div><span class="arr">→</span><div class="box">📨 READ again</div><span class="arr">→</span><div class="box ok">✓ data</div></div>');
+  return V('<div class="big c-t">Stateless = easy recovery</div><div class="sub">(NFS v4 later added some state, for locking)</div>');},
+ notes:NT({goal:'Explain how a file is actually accessed in NFS, and why "stateless" matters.',
+  say:['<b>LOOKUP</b> resolves one path component per RPC and returns a <b>file handle</b>.','A file handle is <b>opaque</b> to the client (it just stores it). Inside it holds: <b>file system ID</b>, <b>i-node number</b>, <b>generation number</b> (so a reused i-node is not confused with an old file).','There is <b>no OPEN or CLOSE RPC</b> in NFSv3. Every READ or WRITE names the handle <b>and</b> the offset.','<b>Stateless server</b>: it keeps no table of clients or open files, so a crash loses nothing. Clients simply <b>retry</b> until the server is back.','Operations are made <b>idempotent</b> where possible: doing a READ twice gives the same result.','NFSv4 (2003 onwards) became <b>stateful</b>: it added open/lock state with leases.'],
+  ex:'A stateless server is like a shop counter where every order slip carries the full details. If the shopkeeper forgets everything overnight, tomorrow\'s slips still make sense.',
+  exam:'Know the meaning of <b>stateless</b>, its advantage (easy crash recovery) and its disadvantage (no locking, more data in every request).'})},
+
+{t:'NFS caching: fast but not perfect',
+ steps:['Every RPC takes time, so the client <b>caches</b> file blocks in memory.',
+  'A cached block is trusted for a short <b>freshness time</b> (about 3 s for files, 30 s for folders).',
+  'After that, the client asks the server with <b>GETATTR</b>: "Has the file changed?"',
+  'Unchanged → keep using the cache. Changed → fetch the new blocks.',
+  'Writes are sent to the server when the file is <b>closed</b> (or on sync).',
+  '💡 For up to <b>3 seconds</b>, another client may read <b>old data</b>. A weak but practical consistency.'],
+ vis:k=>{if(k===6)return V('<div class="row"><div class="box ok">👨 A writes v2</div><span class="arr">→</span><div class="box bad">👩 B still sees v1</div><span class="arr">→</span><div class="box ok">after ≤ 3 s, B sees v2</div></div>');
+  return V(list([['💾 cache blocks','no RPC'],['⏱ fresh for 3 s','trust the cache'],['❓ GETATTR','"changed?"'],['✓ / ⬇','reuse or reload'],['📤 close()','flush writes']],k,false));},
+ notes:NT({goal:'Explain how NFS gets good speed and what it costs in consistency.',
+  say:['<b>Client cache</b> keeps recently used blocks and file attributes in memory.','<b>Freshness interval</b> (t): a cached entry is trusted for t seconds without asking the server. In Coulouris, 3 to 30 s for files and 30 to 60 s for folders. We use <b>3 s</b> in class for simplicity.','After t seconds, a <b>GETATTR</b> RPC compares the <b>modification time</b>. Same time → cache still valid.','Writes are buffered and <b>flushed on close()</b>: this is called <b>close-to-open consistency</b>, close to session semantics.','Trade-off: <b>fewer RPCs</b>, but other clients may see <b>stale data</b> for a few seconds.'],
+  ask:['Would 3-second-old data be acceptable for a bank balance? For a lecture PDF? (No for the bank; fine for the PDF.)'],
+  exam:'A good short answer: "NFS uses client caching with timestamp validation (freshness interval + GETATTR). It gives weak, close-to-open consistency."'})},
+
+{t:'Try it: NFS client and server',
+ steps:['Press <b>📂 Open</b>: the client gets a <b>file handle</b> (3 LOOKUP RPCs).',
+  'Read block 1 <b>twice</b>. The second read is a <b>cache hit</b> (no RPC).',
+  'Press <b>✏ Client B writes</b>, then read block 1 again <b>straight away</b>. Stale!',
+  'Press <b>⏱ 3 s later</b>, then read again. GETATTR finds the change and fetches v2.',
+  'Press <b>💥 Server reboots</b>, then read. It still works: the server is <b>stateless</b>.',
+  '💡 Count the RPCs. <b>Caching</b> saves network trips; <b>statelessness</b> makes crashes harmless.'],
+ widget:'nfs',
+ notes:NT({goal:'Let students see caching, stale reads and stateless recovery happen.',
+  say:['Run the steps in order and read each log line aloud.','At step 3, stop and ask: <b>why</b> did Client A get v1? (Its cached block is still "fresh".)','At step 4, point to the <b>2 RPCs</b>: GETATTR then READ.','At step 5, stress that the server did <b>nothing special</b> after rebooting.'],
+  ask:['How many RPCs would 10 reads of the same block need without a cache? With a cache?']})},
+
+{t:'NFS: strengths and limits',
+ steps:['✔ <b>Transparent</b>: programs use normal file calls.',
+  '✔ <b>Simple recovery</b>: a stateless server just reboots.',
+  '✘ <b>One server</b> per export: a bottleneck and a single point of failure.',
+  '✘ <b>Weak consistency</b>: a few seconds of stale data.',
+  '✘ Not built for <b>very large clusters</b> or <b>petabytes</b> of data.',
+  '💡 Great for a <b>department</b>. For bigger needs: <b>Clustered FS</b> and <b>GFS</b> in Part 2.'],
+ vis:k=>V('<div style="display:grid;gap:8px;width:88%">'+[['✔ Transparent file calls','ok'],['✔ Easy crash recovery','ok'],['✘ One server = bottleneck','bad'],['✘ Seconds of stale data','bad'],['✘ Not for huge scale','bad']].map((x,i)=>'<div class="box '+(i<k?x[1]:'dim')+'" style="text-align:left;font-size:18px">'+x[0]+'</div>').join('')+'</div>'+(k===6?'<div class="row"><span class="pill c-t">Part 2: Clustered FS (shared disk)</span><span class="pill c-a">Part 2: GFS (big data)</span></div>':'')),
+ notes:NT({goal:'Judge NFS against the five DFS goals and motivate Part 2.',
+  say:['Go back to the five goals: NFS is strong on <b>sharing</b> and <b>transparency</b>, weak on <b>consistency</b>, <b>replication</b> and <b>scale</b>.','Single server = <b>single point of failure</b> (Week 10 again!).','Part 2 answers: let <b>several servers</b> share the same disk (CFS), or spread data over <b>thousands</b> of machines (GFS).'],
+  ask:['Which DFS goal does NFS meet best? Which is its weakest?']})},
+
+{t:'Part 1 check: NFS',
+ steps:['Q1. What does the NFS client send to the server?',
+  'Q2. What does a stateless NFS server remember about its clients?',
+  'Q3. Ali saves a file; Sara reads it 1 second later on another PC. What may she see?',
+  '💡 All correct? <b>Assignment 4</b> is released today (due Week 14). Next class: <b>Part 2</b>.'],
+ widget:'quiz',quiz:[
+  {o:['Whole files by e-mail','RPCs such as LOOKUP and READ','SQL queries','DNS queries'],a:1,e:'The NFS client turns file operations into RPCs.'},
+  {o:['Every open file and its position','Nothing: each request carries the handle and offset','Only passwords','The client\'s cache'],a:1,e:'Stateless: requests are self-contained, so a crash loses nothing.'},
+  {o:['Always the new version','Possibly the old version (cache still fresh)','An error','An empty file'],a:1,e:'For up to ~3 s, a cached block may be stale.'}],
+ notes:NT({goal:'Quick check of Part 1 before closing the class.',
+  say:['Let students answer by raising hands for A/B/C/D before you click.','Announce <b>Assignment 4</b>: distributed file systems and CDN/DASH case analysis, released today, <b>due in Week 14</b>.','Remind: <b>Quiz 4</b> is in the next class (P2P/hybrid + distributed file systems).']})}
+];
+
+/* shared-disk cluster picture: nodes on top, SAN disk below */
+function clusterPic(o){o=o||{};const nodes=o.nodes||['Node A','Node B','Node C'];const n=nodes.map((t,i)=>({x:110+i*160,y:60,t:t,r:30,c:o.dead===i?'#5a6b80':o.hl===i?A:T,fs:11}));
+ n.push({x:270,y:250,t:'💽 SAN',r:34,c:P,fs:12});
+ const e=[];if(o.san!==false)nodes.forEach((_,i)=>e.push([i,nodes.length,o.dead===i?'rgba(255,143,168,.6)':'rgba(183,160,255,.6)',3,o.dead===i]));
+ if(o.hb)for(let i=0;i<nodes.length-1;i++)e.push([i,i+1,o.dead===i||o.dead===i+1?'rgba(255,143,168,.5)':A,2,true]);
+ return net(n,e,{w:540,h:300});}
+
+/* ==================== PART 2 ==================== */
+const S2=[
+{t:'Part 2: Clustered file systems and GFS',
+ steps:['Part 1 recap: <b>NFS</b> = one server owns the disk; clients use it through RPC.',
+  'Problem: if that one server is <b>down</b> or <b>overloaded</b>, everyone waits.',
+  'Answer 1: let <b>several servers share the same disk</b> → <b>Clustered File System (CFS)</b>.',
+  'Answer 2: spread data over <b>thousands of cheap machines</b> → <b>Google File System (GFS)</b>.',
+  '💡 Today: <b>CFS</b> (many servers, one shared storage) and <b>GFS</b> (many servers, many disks).'],
+ vis:k=>{if(k===1)return V(star(false)+'<div class="sub">NFS: one server, many clients</div>');
+  if(k===2)return V(star(true)+'<div class="sub c-k">server down → nobody gets files</div>');
+  if(k===3)return V(clusterPic({})+'<div class="sub">CFS: 3 servers, one shared disk</div>');
+  if(k===4)return V(disks(8,[],'GFS: thousands of ordinary machines'));
+  return V('<div class="row"><div class="box hl" style="font-size:18px">🗄 CFS<br><span class="sub">shared disk</span></div><div class="box ok" style="font-size:18px">🌐 GFS<br><span class="sub">master + chunkservers</span></div></div>');},
+ notes:NT({goal:'Recap Part 1 in one minute and set up the two designs of Part 2.',
+  say:['Ask a student to recap NFS in one sentence (client-server, RPC, stateless, caching).','The weakness to fix: <b>one server = single point of failure and bottleneck</b>.','Two very different answers: <b>CFS</b> keeps one storage system but adds more servers; <b>GFS</b> spreads both storage and servers.'],
+  ask:['Before we start: how would <b>you</b> remove the single server from NFS?']})},
+
+{t:'What is a Clustered File System?',
+ steps:['A <b>cluster</b> = a group of servers (<b>nodes</b>) that work together as one system.',
+  'In a <b>Clustered File System (CFS)</b>, all nodes are connected to the <b>same shared storage</b>.',
+  'All nodes <b>mount the same file system at the same time</b> and can read and write it directly.',
+  'There is <b>no single file server</b> in the middle. Each node talks to the disk itself.',
+  'Examples: <b>GFS2</b> (Red Hat), <b>OCFS2</b> (Oracle), <b>VMware VMFS</b>, <b>IBM Spectrum Scale (GPFS)</b>.',
+  '💡 CFS = <b>many servers, one shared disk</b>, all working at once.'],
+ vis:k=>{if(k===1)return V('<div class="row"><span class="pill">🖥 Node A</span><span class="pill">🖥 Node B</span><span class="pill">🖥 Node C</span></div><div class="sub">a cluster: servers acting as a team</div>');
+  if(k===5)return V('<div class="row"><span class="pill">GFS2 · Red Hat</span><span class="pill">OCFS2 · Oracle</span></div><div class="row"><span class="pill">VMFS · VMware</span><span class="pill">Spectrum Scale (GPFS) · IBM</span></div><div class="sub">used for databases, virtual machines and HPC</div>');
+  if(k===6)return V('<div class="big c-p">Many servers<br>One shared disk</div>');
+  return V(clusterPic({})+'<div class="sub">'+['','all nodes wired to one storage system','same files, mounted on every node','each node reads and writes the disk directly'][k-1]+'</div>');},
+ notes:NT({goal:'Define a clustered file system and show how it differs from NFS.',
+  say:['A <b>Clustered File System</b> (also called a <b>shared-disk file system</b>) lets several computers mount the <b>same</b> file system on <b>shared block storage</b> at the same time.','Key difference from NFS: in NFS only the <b>server</b> touches the disk; in a CFS <b>every node</b> touches the disk directly.','So there is no file-server bottleneck, and if one node fails, the <b>others continue</b>.','<b>Careful with names:</b> Red Hat <b>GFS2</b> ("Global File System 2") is a clustered FS. It is <b>not</b> the same as the <b>Google</b> File System we study later today.'],
+  ex:'A bank runs its database on 2 to 4 servers. All of them see the same database files on a shared storage array. If one server fails, another takes over in seconds.',
+  exam:'Definition: <b>"A clustered file system is mounted simultaneously on multiple servers that share the same storage, and coordinates their access so the file system stays consistent."</b>'})},
+
+{t:'CFS architecture: the building blocks',
+ steps:['<b>Shared storage</b> (SAN): one disk array that every node can reach, over Fibre Channel or iSCSI.',
+  '<b>Cluster nodes</b>: each runs the CFS software and its own cache.',
+  '<b>Cluster interconnect</b>: a fast network where nodes send <b>heartbeats</b> ("I am alive") and lock messages.',
+  '<b>Distributed Lock Manager (DLM)</b>: decides who may read or write each file <b>right now</b>.',
+  '<b>Journal per node</b>: each node logs its changes first, so a crash can be repaired.',
+  '💡 Five parts: <b>shared disk · nodes · heartbeats · locks · journals</b>.'],
+ vis:k=>{if(k<=3)return V(clusterPic({hb:k>=3,hl:k===2?1:null})+'<div class="sub">'+['💽 SAN: storage shared by all','🖥 nodes with their own memory cache','<span class="c-a">dashed yellow: heartbeats and lock messages</span>'][k-1]+'</div>');
+  return V(list([['💽 Shared storage (SAN)','one disk, many nodes'],['🖥 Cluster nodes','run the CFS + cache'],['💓 Interconnect','heartbeats'],['🔒 Distributed Lock Manager','who may access what'],['📓 Journal per node','repair after crash']],k,k===6));},
+ notes:NT({goal:'Name the components of a clustered file system.',
+  say:['<b>SAN (Storage Area Network)</b>: a separate high-speed network just for storage. Nodes see the disk array as if it were a local disk (<b>block-level</b> access).','<b>Interconnect</b>: an ordinary Ethernet link between nodes, used for <b>heartbeats</b> (membership) and <b>DLM messages</b>.','<b>DLM</b>: the "traffic police" of the cluster. Without it, two nodes could write the same block at the same time and corrupt the file system.','<b>Journal</b>: each node has its own journal area on the shared disk. Changes go to the journal first (write-ahead logging), then to their real place.','Also: <b>cluster membership</b> (who is in the cluster) and <b>fencing</b> (next slides).'],
+  ex:'Think of a shared classroom whiteboard (SAN) with several teachers (nodes). They need a rule for who holds the marker (DLM), and each teacher keeps a notebook of what they were about to write (journal).',
+  exam:'Be ready to draw this: nodes on top, SAN below, interconnect between nodes, and label DLM and journal.'})},
+
+{t:'CFS access: locks keep it safe',
+ steps:['Problem: Node A and Node B both <b>change</b> the same file at the same time → the file is <b>corrupted</b>.',
+  'Solution: before using a file, a node asks the <b>DLM</b> for a <b>lock</b>.',
+  '<b>Shared (read) lock</b>: many nodes may <b>read</b> together.',
+  '<b>Exclusive (write) lock</b>: only <b>one</b> node may write; others <b>wait</b>.',
+  'When a node releases a write lock, it first <b>flushes</b> its cached changes to the shared disk. The next node then reads fresh data.',
+  '💡 Locks give CFS <b>strong consistency</b>: every node sees the latest data (UNIX-like semantics).'],
+ vis:k=>{if(k===1)return V('<div class="row"><div class="box">🖥 A writes block 7</div><div class="box">🖥 B writes block 7</div></div><div class="arr">⇣</div><div class="box bad" style="font-size:18px">💥 corrupted file</div>');
+  if(k===2)return V(boxes(['🖥 Node A','🔒 DLM: "lock?"','✅ granted'],[1]));
+  if(k===3)return V('<div class="row"><div class="box ok">🖥 A reads</div><div class="box ok">🖥 B reads</div><div class="box ok">🖥 C reads</div></div><div class="sub">shared lock: readers do not block each other</div>');
+  if(k===4)return V('<div class="row"><div class="box hl">🖥 A writes ✏</div><div class="box dim">🖥 B waits ⏳</div><div class="box dim">🖥 C waits ⏳</div></div><div class="sub">exclusive lock: one writer at a time</div>');
+  if(k===5)return V(boxes(['A: flush cache → disk','🔓 release','B: lock + fresh read'],[0,1,2]));
+  return V(table(['','Shared (read)','Exclusive (write)'],[['Shared held','✔ allowed','✘ wait'],['Exclusive held','✘ wait','✘ wait']],2,true));},
+ notes:NT({goal:'Explain the access mechanism of a CFS: distributed locking.',
+  say:['Every access to a file (and to file-system metadata such as directories) needs a <b>lock</b> from the DLM.','<b>Shared lock</b> (read): any number of nodes at once.','<b>Exclusive lock</b> (write): one node only; all others wait in a queue.','<b>Cache coherence</b>: a node may cache data only while it holds the lock. When the lock is taken away, it must <b>write back</b> dirty data and <b>drop</b> its cache.','Result: <b>strong consistency</b>, like UNIX semantics, unlike the few-second staleness of NFS.','Cost: lock messages on every conflict, which limits how many nodes a CFS can have (usually <b>2 to 32</b>).'],
+  ask:['Link to Week 2 (IPC and concurrency control): which OS idea does a lock remind you of? (Mutex / reader-writer lock.)'],
+  exam:'Compatibility table: shared + shared = OK; any combination with exclusive = wait. This is the <b>reader-writer lock</b> rule.'})},
+
+{t:'When a node fails: fencing and journals',
+ steps:['Node A <b>crashes</b> while holding a write lock. It stops sending <b>heartbeats</b>.',
+  'The others notice and <b>fence</b> Node A: they cut its access to the SAN (or power it off).',
+  'Why? A "half-dead" node might wake up and <b>write garbage</b> to the shared disk.',
+  'A healthy node <b>replays Node A\'s journal</b>: finished changes are applied, unfinished ones are dropped.',
+  'The DLM <b>releases Node A\'s locks</b>. Waiting nodes continue. Users barely notice.',
+  '💡 <b>Heartbeat → fence → replay journal → release locks</b>: the CFS heals itself.'],
+ vis:k=>{if(k<=3)return V(clusterPic({hb:true,dead:0,san:true})+'<div class="sub">'+['<span class="c-k">Node A: no heartbeat</span>','<span class="c-k">✂ Node A fenced from the SAN</span>','a half-dead node must not touch the disk'][k-1]+'</div>');
+  if(k===4)return V('<div class="log" style="height:auto;font-size:15px;width:90%">📓 journal of Node A:<br><span class="ok">✓ create report.txt (committed) → apply</span><br><span class="ok">✓ update block 7 (committed) → apply</span><br><span class="bad">✘ update block 9 (not committed) → drop</span></div><div class="sub">replayed by Node B</div>');
+  if(k===5)return V(boxes(['🔓 A\'s locks freed','🖥 B continues','🖥 C continues'],[0,1,2]));
+  return V(boxes(['💓 heartbeat lost','✂ fence','📓 replay','🔓 release'],[0,1,2,3]));},
+ notes:NT({goal:'Explain fault tolerance in a CFS.',
+  say:['<b>Failure detection</b>: nodes exchange heartbeats every second or so. Several missed heartbeats → the node is declared dead.','<b>Fencing</b> (also called <b>STONITH</b>: "Shoot The Other Node In The Head"): the cluster blocks the failed node\'s SAN port or power-cycles it. This is the <b>most important safety step</b>.','<b>Journal replay</b>: like a database log. Only <b>committed</b> transactions are applied; half-done ones are discarded, so metadata stays consistent.','<b>Lock recovery</b>: the DLM frees the dead node\'s locks and gives them to waiting nodes.','<b>Split-brain</b> danger: if the network splits, both halves may think the other died. A <b>quorum</b> (majority vote) decides which half continues.'],
+  ex:'In a VMware cluster, if one host fails, its virtual machines restart on another host using the same VMFS datastore within a minute or two.',
+  ask:['Why fence first and replay second? (If A is still writing, replaying its journal would be pointless or even harmful.)'],
+  exam:'Steps to memorize, in order: <b>detect (heartbeat) → fence → replay journal → release locks → continue</b>.'})},
+
+{t:'Try it: locks on a shared disk',
+ steps:['Pick <b>Node A</b>, press <b>✏ Write lock</b>. Then pick <b>Node B</b> and ask for a write lock. B must <b>wait</b>.',
+  'Ask for a <b>📖 Read lock</b> on Node C. It waits too: a writer is active.',
+  'Pick Node A and press <b>🔓 Release</b>. Its changes are flushed (version goes up), then waiting nodes get their locks.',
+  'Node B now holds the write lock. Pick Node B and press <b>💥 Crash</b>. Watch: heartbeat lost → fence → journal replay → locks freed → C gets its lock.',
+  '💡 The DLM keeps the shared disk <b>consistent</b>, even when a node dies.'],
+ widget:'cfs',
+ notes:NT({goal:'Make locking and failure recovery visible.',
+  say:['Follow the left-hand steps and read the log aloud each time.','After step 3, point out that the <b>file version</b> on the shared disk only goes up when the writer <b>releases</b> its lock.','After step 4, ask the class to name the four recovery steps before you read them in the log.'],
+  ask:['What would happen without the DLM if A and B both wrote at once?']})},
+
+{t:'CFS: strengths and limits',
+ steps:['✔ <b>High availability</b>: if one node fails, the others keep serving the same files.',
+  '✔ <b>Strong consistency</b>: locks make every node see the latest data.',
+  '✔ <b>No file-server bottleneck</b>: nodes access storage directly.',
+  '✘ Needs an <b>expensive SAN</b>, and the SAN itself must be made redundant.',
+  '✘ <b>Lock traffic</b> grows with nodes: usually only <b>2 to 32 nodes</b>.',
+  '💡 CFS is ideal for <b>databases and virtual machines</b>. For <b>thousands</b> of machines we need GFS.'],
+ vis:k=>V('<div style="display:grid;gap:8px;width:88%">'+[['✔ Survives node failure','ok'],['✔ Strong consistency','ok'],['✔ No file-server bottleneck','ok'],['✘ Expensive shared storage','bad'],['✘ Limited to tens of nodes','bad']].map((x,i)=>'<div class="box '+(i<k?x[1]:'dim')+'" style="text-align:left;font-size:18px">'+x[0]+'</div>').join('')+'</div>'+(k===6?'<div class="row"><span class="pill c-t">🏦 databases</span><span class="pill c-t">🖥 virtual machines</span><span class="pill c-a">→ next: GFS</span></div>':'')),
+ notes:NT({goal:'Judge CFS against the DFS goals and move on to GFS.',
+  say:['Compared with NFS: better <b>availability</b> and <b>consistency</b>; still limited <b>scale</b>.','The shared storage is still one system; it needs <b>RAID</b> and dual controllers inside the array.','Each extra node adds lock messages, so scaling beyond tens of nodes becomes hard.','GFS (Google) takes the opposite route: <b>no shared disk</b>; each machine uses its own cheap disks.'],
+  ask:['A university wants 2 database servers that never stop. NFS or CFS? (CFS.)']})},
+
+{t:'GFS: the Google File System',
+ steps:['<b>GFS</b> (Google, 2003) stores huge files on a <b>cluster of cheap Linux machines</b>, each with its own disks.',
+  'One <b>master</b> keeps only <b>metadata</b>: file names, chunk lists and where each chunk is.',
+  'Files are cut into big <b>64 MB chunks</b>. Many <b>chunkservers</b> store them.',
+  'Each chunk is <b>replicated 3 times</b> on different chunkservers.',
+  'Clients get metadata from the master, but read and write <b>data directly</b> with the chunkservers.',
+  '💡 GFS = <b>one brain (master)</b> + <b>many muscles (chunkservers)</b>.'],
+ vis:k=>{const n=[{x:260,y:45,t:'Master',r:34,c:P,fs:12},{x:70,y:160,t:'Client',r:26,c:B,fs:11},{x:170,y:250,t:'CS1',r:22,c:T,fs:11},{x:270,y:250,t:'CS2',r:22,c:T,fs:11},{x:370,y:250,t:'CS3',r:22,c:T,fs:11},{x:465,y:250,t:'CS4',r:22,c:T,fs:11}];
+  if(k===1)return V('<div class="big c-t">GFS</div><div class="sub">Google · 2003 · web crawls, logs, indexes</div>');
+  const e=[];if(k>=2)e.push([0,2,'rgba(183,160,255,.35)',1.5,true],[0,3,'rgba(183,160,255,.35)',1.5,true],[0,4,'rgba(183,160,255,.35)',1.5,true],[0,5,'rgba(183,160,255,.35)',1.5,true]);
+  if(k>=5)e.push([1,0,A,2.5,true],[1,2,T,3.5],[1,3,T,3.5]);
+  return V(net(n,e)+'<div class="sub">'+['','master = metadata only','64 MB chunks on chunkservers','every chunk × 3 replicas','<span class="c-a">dashed: metadata</span> · <span class="c-t">solid: data</span>','brain + muscles'][k-1]+'</div>');},
+ notes:NT({goal:'Introduce the GFS architecture (Ghemawat, Gobioff and Leung, SOSP 2003).',
+  say:['Google\'s assumptions: <b>failures are normal</b>, files are <b>huge</b> (GBs), most writes are <b>appends</b>, and reads are mostly <b>large and sequential</b>.','<b>Master</b>: keeps the namespace, the file → chunk mapping and the chunk locations, all <b>in memory</b>.','<b>Chunkservers</b>: store chunks as ordinary Linux files on local disks.','<b>64 MB chunks</b>: fewer chunks means less metadata, and fewer requests to the master.','<b>3 replicas</b>, spread across different racks.','<b>Control flow vs data flow</b>: the master is never in the data path.'],
+  ex:'Hadoop HDFS is an open-source copy of GFS: <b>NameNode</b> = master, <b>DataNode</b> = chunkserver, with 128 MB blocks. We meet it again in Week 15 (Big Data).',
+  exam:'Draw: one master, many chunkservers, client. Dashed lines for metadata (client ↔ master), solid lines for data (client ↔ chunkservers).'})},
+
+{t:'GFS access: how a read works',
+ steps:['The app wants <span class="mono">logs.dat</span> at byte offset <b>200 MB</b>.',
+  'Client works out the <b>chunk index</b> = offset ÷ 64 MB = 200 ÷ 64 → chunk <b>3</b> (counting from 0).',
+  'Client asks the master: "(logs.dat, chunk 3)?" The master replies with a <b>chunk handle</b> + the <b>3 chunkservers</b> that hold it.',
+  'Client reads the data <b>directly</b> from the <b>nearest</b> chunkserver. The master is not in the data path.',
+  'The client <b>caches</b> the master\'s reply, so the next reads skip the master.',
+  '💡 <b>Small talk with the master, big data with the chunkservers</b>. This avoids a bottleneck.'],
+ vis:k=>{if(k===6)return V('<div class="row"><div class="box" style="font-size:17px">🧠 master<br><span class="sub">a few bytes</span></div><div class="box ok" style="font-size:17px">🗄 chunkservers<br><span class="sub">gigabytes</span></div></div>');
+  return V(stack(['📝 app: (logs.dat, 200 MB)','🧮 index = ⌊200/64⌋ = 3','🧠 master → handle + CS4, CS5, CS1','⬇ read from CS4 directly','💾 cache the location'],[k-1]));},
+ notes:NT({goal:'Walk through the GFS read path step by step.',
+  say:['Step 1-2: the client library converts (file, byte offset) into (file, <b>chunk index</b>) using integer division by 64 MB.','Step 3: one small request to the master. Reply = <b>chunk handle</b> (a 64-bit ID) + replica locations.','Step 4: the client picks the <b>closest</b> replica and reads data directly.','Step 5: locations are cached, so repeated reads do not touch the master at all.','Work out one more example on the board: offset 130 MB → 130 ÷ 64 = 2.03 → chunk <b>2</b>.'],
+  ask:['Why are chunks so big (64 MB) and not 4 KB like a normal disk block? (Less metadata in the master, fewer master requests, long fast sequential reads.)'],
+  exam:'Numerical questions often give an offset and ask for the chunk index: <b>index = ⌊offset ÷ chunk size⌋</b>, counting from 0.'})},
+
+{t:'Try it: a GFS read',
+ steps:['Pick an <b>offset</b> and press <b>▶ Read</b>. Follow the 3 steps in the log.',
+  'Try different offsets. Which <b>chunk index</b> does each one give?',
+  '<b>Kill</b> the chunkserver the client used, then read again. It switches to another replica.',
+  'Kill a second server, then press <b>🔁 Master re-replicates</b>. Every chunk gets back to 3 copies.',
+  '💡 The master watches chunkservers (<b>heartbeats</b>) and <b>re-copies</b> lost chunks automatically.'],
+ widget:'gfs',
+ notes:NT({goal:'Let students practise chunk-index arithmetic and see replica failover.',
+  say:['In this demo, chunk <i>i</i> is placed on servers i, i+1 and i+2 (mod 5). Real GFS spreads copies across <b>racks</b>.','Answers: 10 MB → chunk 0 · 100 MB → chunk 1 · 200 MB → chunk 3 · 290 MB → chunk 4.','After killing 2 servers, point to the chunks that drop to 1 copy. That is the danger zone.'],
+  ask:['What if all 3 servers holding one chunk die before re-replication? (That chunk is lost, which is why replicas go on different racks.)']})},
+
+{t:'GFS writes and fault tolerance',
+ steps:['Writes: the master gives one replica a <b>lease</b>; it becomes the <b>primary</b> and decides the order of writes.',
+  'Data is pushed along a <b>chain</b> of replicas; then the primary tells all replicas to <b>apply</b> it.',
+  'Most Google files are <b>appended</b>, not overwritten (<b>record append</b>). This keeps consistency simple.',
+  'Chunkservers send <b>heartbeats</b>. If one is silent, the master <b>re-replicates</b> its chunks.',
+  'The master logs every change in an <b>operation log</b> (copied to other machines) and has <b>shadow masters</b>.',
+  '💡 GFS expects failure and <b>repairs itself</b>.'],
+ vis:k=>{if(k===1)return V(boxes(['🧠 master','🎫 lease','👑 primary'],[2]));
+  if(k===2)return V(boxes(['Client','Replica 1','Replica 2','Replica 3'],[0,1,2,3])+'<div class="sub">data flows along the chain, then the primary orders "apply"</div>');
+  if(k===3)return V('<div class="log" style="height:auto;font-size:15px">log.dat: [rec1][rec2][rec3]<span class="ok">[rec4 ← append]</span></div><div class="sub">add at the end, never rewrite the middle</div>');
+  if(k===4)return V('<div class="row"><span class="pill c-t">CS1 ❤</span><span class="pill c-t">CS2 ❤</span><span class="pill c-k">CS3 …silent</span></div><div class="sub">no heartbeat → copy its chunks elsewhere</div>');
+  if(k===5)return V(boxes(['🧠 master','📜 operation log','🪞 shadow masters'],[1,2]));
+  return V('<div class="big c-t">Self-healing storage</div>');},
+ notes:NT({goal:'Cover GFS writes and fault tolerance at a simple level.',
+  say:['<b>Lease</b>: a time-limited permission (60 s, renewable) that makes one replica the <b>primary</b> for a chunk.','The primary gives every write a <b>serial number</b>, so all replicas apply writes in the <b>same order</b>.','<b>Data flow</b> goes along a chain of chunkservers (uses network bandwidth well); <b>control flow</b> goes client → primary → secondaries.','<b>Record append</b>: GFS picks the offset and appends atomically. Many clients can append to one log file at once.','<b>Master fault tolerance</b>: operation log + checkpoints, copied to remote machines; shadow masters give read-only access if the master is down.','Compare with CFS: CFS uses <b>locks</b> to keep strong consistency; GFS uses <b>leases and appends</b> with relaxed consistency.'],
+  exam:'One-line answers: <b>lease</b> → picks a primary to order writes; <b>heartbeat</b> → detects dead chunkservers; <b>re-replication</b> → restores 3 copies; <b>operation log</b> → protects master metadata.'})},
+
+{t:'NFS vs CFS vs GFS',
+ steps:['<b>Architecture</b>: client-server · shared-disk cluster · master + chunkservers.',
+  '<b>Where data lives</b>: server\'s disk · one shared SAN · local disks of many machines.',
+  '<b>Failure handling</b>: server reboots · fence + journal replay · 3 replicas + re-replication.',
+  '<b>Consistency</b>: close-to-open (seconds stale) · strong (locks) · relaxed, append-friendly.',
+  '<b>Scale and use</b>: department · tens of nodes, databases and VMs · thousands of machines, big data.',
+  '💡 Choose the DFS by <b>scale</b>, <b>failure needs</b> and <b>how files are used</b>.'],
+ vis:k=>V(table(['','NFS','CFS (clustered)','GFS (Google)'],[['Architecture','client-server','shared-disk cluster','master + chunkservers'],['Data lives on','server disk','shared SAN','many local disks'],['Failure','reboot, retry','fence + journal','3 replicas'],['Consistency','close-to-open','strong (locks)','relaxed, append'],['Scale · use','department /home','2-32 nodes · DB, VMs','1000s · big data']],k,k===6)),
+ notes:NT({goal:'Exam-ready comparison of the three systems.',
+  say:['Read the table row by row and ask students to give the answer before revealing it.','Key contrasts: <b>CFS shares one disk</b>; <b>GFS shares nothing</b> (each machine has its own disks).','Consistency gets <b>weaker</b> as scale gets <b>bigger</b>: strong locks do not scale to thousands of machines.'],
+  ask:['Where would you put Google Drive? HDFS? (HDFS ≈ GFS. Google Drive is a cloud service built on Google\'s storage, the successor of GFS, called Colossus.)'],
+  exam:'A 5-mark question is often "Compare NFS, CFS and GFS." Use these five rows.'})},
+
+{t:'Case check: pick the file system',
+ steps:['Q1. A university lab: students must see the same <b>/home</b> on any of 40 PCs.',
+  'Q2. A bank runs its database on 3 servers sharing one storage array; if one server dies, another must continue at once.',
+  'Q3. A search company stores 500 TB of web pages on 2,000 cheap servers; disks fail every day.',
+  'Q4. In GFS, does the file data travel through the master?',
+  '💡 All correct? You are ready for <b>Quiz 4</b> and <b>Assignment 4</b>.'],
+ widget:'quiz',quiz:[
+  {o:['Sun NFS (mount /home from a server)','GFS','Clustered file system','Each PC\'s local disk'],a:0,e:'A department-size shared /home: NFS is simple and transparent.'},
+  {o:['NFS','GFS','Clustered file system (CFS) on shared storage','P2P flooding'],a:2,e:'Shared disk + locks + fencing gives fast failover with strong consistency.'},
+  {o:['NFS','Clustered file system','GFS (master + chunkservers, 3 replicas)','A single big server'],a:2,e:'Huge data, cheap machines, failure is normal: GFS.'},
+  {o:['Yes, always','No: the master gives locations; data comes directly from chunkservers','Only for writes','Only for small files'],a:1,e:'The master handles metadata only, so it does not become a bottleneck.'}],
+ notes:NT({goal:'Apply the comparison to realistic scenarios.',
+  say:['Ask for <b>one reason</b> with every answer, as in Assignment 4.','Q2 is the typical CFS case: <b>shared storage</b> + <b>high availability</b> + <b>strong consistency</b>.','Q4 is a favourite exam point: the master handles <b>metadata only</b>.']})},
+
+{t:'Week 13 summary',
+ steps:['<b>DFS</b>: remote files that look local. Goals: sharing, transparency, consistency, replication, scale.',
+  '<b>NFS</b>: client-server, mount + VFS + RPC, file handles, stateless server, 3-second cache checks.',
+  '<b>CFS</b>: many nodes share one SAN disk; DLM locks, heartbeats, fencing and journals.',
+  '<b>GFS</b>: one master (metadata) + chunkservers (64 MB chunks × 3); data goes directly to chunkservers.',
+  '💡 📌 <b>Quiz 4</b> this week · <b>Assignment 4</b> due Week 14. Next week: <b>CDNs and DASH</b>.'],
+ vis:k=>V(k<5?'<div class="row"><div class="box '+(k===2?'hl':'')+'" style="font-size:18px">🖥 NFS</div><div class="box '+(k===3?'hl':'')+'" style="font-size:18px">🗄 CFS</div><div class="box '+(k===4?'hl':'')+'" style="font-size:18px">🌐 GFS</div></div><div class="sub">three ways to share files across machines</div>':'<div class="row"><div class="box hl" style="font-size:18px">✍ Quiz 4<br><span class="sub">this week</span></div><div class="box hl" style="font-size:18px">📝 Assignment 4<br><span class="sub">due Week 14</span></div><div class="box ok" style="font-size:18px">⏭ Week 14<br><span class="sub">CDN · DASH</span></div></div><div class="big c-p">Thank you! 🙂</div>'),
+ notes:NT({goal:'Close the week and answer the question of the week.',
+  say:['Return to the question of the week: <b>"How can a file stored somewhere else feel local?"</b> Answer: mounting + VFS + RPC (NFS), shared disk + locks (CFS), master + replicas (GFS).','<b>Quiz 4</b> covers: P2P and hybrid architectures (Week 12) and distributed file systems (Week 13).','<b>Assignment 4</b>: distributed file systems and CDN/DASH case analysis, due in Week 14.','Preview Week 14: CDNs push copies of content <b>close to users</b>, which links to the edge servers of Week 12.']})}
+];
+
+/* ============ ENGINE (two parts) ============ */
+const PARTS=[{name:'Part 1',sub:'Distributed file systems and Sun NFS',S:S1},{name:'Part 2',sub:'Clustered file systems and Google File System',S:S2}];
+let part=0,S=PARTS[0].S,cur=0,k=1;let seen=[new Set([0]),new Set()];
+const $=id=>document.getElementById(id);
+const dots=$('dots');
+function buildParts(){$('parts').innerHTML=PARTS.map((p,i)=>'<button class="pbtn'+(i===part?' on':'')+'" data-p="'+i+'" title="'+p.sub+'">'+p.name+'</button>').join('');
+ $('parts').querySelectorAll('.pbtn').forEach(b=>b.onclick=()=>setPart(+b.dataset.p));}
+function buildDots(){dots.innerHTML='';S.forEach((s,i)=>{const b=document.createElement('button');b.textContent=i+1;b.title=s.t;b.onclick=()=>go(i,1);dots.appendChild(b);});}
+function setPart(p,slide){part=p;S=PARTS[p].S;buildParts();buildDots();try{history.replaceState(null,'','#part'+(p+1));}catch(e){}go(slide||0,1);}
+function fit(){const sc=Math.min(innerWidth/1300,innerHeight/780);$('frame').style.transform='scale('+sc+')';}
+addEventListener('resize',fit);fit();
+let widgetSlide=-1;
+function render(){
+ const s=S[cur],n=s.steps.length;
+ $('kicker').textContent='Week 13 · '+PARTS[part].name+': '+PARTS[part].sub+' · Slide '+(cur+1)+' of '+S.length;
+ $('title').textContent=s.t;
+ $('stepLbl').textContent='STEP '+k+' OF '+n;
+ $('bars').innerHTML=s.steps.map((_,i)=>'<i class="'+(i<k?'on':'')+'"></i>').join('');
+ $('steps').className='steps'+(n>5?' many':'');
+ $('steps').innerHTML=s.steps.slice(0,k).map((t,i)=>'<div class="st '+(i===k-1?'cur':'')+(t.startsWith('💡')?' idea':'')+'"><span class="n">'+(i+1)+'</span><span>'+t+'</span></div>').join('');
+ const done=k>=n,lastSlide=cur===S.length-1;
+ $('hint').className='lefthint'+(done?' done':'');
+ $('hint').innerHTML=done?(lastSlide&&part===0?'✓ Part 1 complete. Press <kbd>Space</kbd> to start Part 2':'✓ Slide complete. Press <kbd>Space</kbd> for the next slide'):'Press <kbd>Space</kbd> for the next step';
+ $('pos').textContent=PARTS[part].name+' · slide '+(cur+1)+'/'+S.length+' · step '+k+'/'+n;
+ const nb=$('bNext');nb.textContent=done?'Next slide →':'Next step →';nb.classList.toggle('slide',done);
+ if(lastSlide&&done)nb.textContent=part===0?'Start Part 2 →':'The end ✓';
+ [...dots.children].forEach((b,i)=>{b.classList.toggle('on',i===cur);b.classList.toggle('seen',seen[part].has(i));});
+ if(s.widget){if(widgetSlide!==cur){$('right').innerHTML='';W[s.widget]($('right'),s);widgetSlide=cur;}if(W[s.widget].step)W[s.widget].step(k,s);}
+ else{widgetSlide=-1;$('right').innerHTML=s.vis(k);}
+ $('mSlide').textContent=PARTS[part].name+' · Slide '+(cur+1)+': '+s.t;$('mText').innerHTML=s.notes||'';
+}
+function go(i,step){cur=Math.max(0,Math.min(S.length-1,i));k=step==='end'?S[cur].steps.length:step;seen[part].add(cur);stopAll();widgetSlide=-1;render();}
+function next(){if(k<S[cur].steps.length){k++;render();}else if(cur<S.length-1)go(cur+1,1);else if(part===0)setPart(1);}
+function back(){if(k>1){k--;render();}else if(cur>0)go(cur-1,'end');else if(part===1){setPart(0);go(S.length-1,'end');}}
+$('bNext').onclick=next;$('bBack').onclick=back;
+$('bNotes').onclick=()=>$('modal').classList.add('on');$('mClose').onclick=()=>$('modal').classList.remove('on');
+$('modal').onclick=e=>{if(e.target.id==='modal')$('modal').classList.remove('on');};
+$('bFs').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();else document.exitFullscreen();};
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+ if($('modal').classList.contains('on')&&e.key!=='Escape'&&e.key!=='n'&&e.key!=='N')return;
+ if([' ','ArrowRight','PageDown','Enter'].includes(e.key)){e.preventDefault();next();}
+ else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();back();}
+ else if(e.key==='Escape')$('modal').classList.remove('on');
+ else if(e.key==='n'||e.key==='N')$('modal').classList.toggle('on');
+ else if(e.key==='f'||e.key==='F')$('bFs').click();
+ else if(e.key==='1')setPart(0);else if(e.key==='2')setPart(1);});
+let tx=null;addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+addEventListener('touchend',e=>{if(tx===null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>60)(d<0?next:back)();tx=null;});
+
+/* ============ WIDGETS ============ */
+const timers=[];function stopAll(){timers.forEach(t=>{clearTimeout(t);clearInterval(t);});timers.length=0;}
+const W={};
+
+/* --- NFS client / server --- */
+W.nfs=function(el){
+ let fh,cache,sv,rpc,hits,boot;
+ el.innerHTML='<div class="vis" style="gap:9px"><div class="row" style="gap:6px"><button class="btn t" id="nO">📂 Open</button><select id="nB"><option value="0">block 1</option><option value="1">block 2</option><option value="2">block 3</option></select><button class="btn t" id="nR">📖 Read</button><button class="btn" id="nW">⏱ 3 s later</button></div><div class="row" style="gap:6px"><button class="btn k" id="nX">✏ Client B writes</button><button class="btn k" id="nC">💥 Server reboots</button><button class="btn" id="nZ">↺ Reset</button></div><div id="nV" style="width:100%"></div><div class="row"><span class="pill">RPCs sent: <b id="nP" class="c-a">0</b></span><span class="pill">Cache hits: <b id="nH" class="c-t">0</b></span></div><div class="log" id="nL"></div></div>';
+ const q=s=>el.querySelector(s);
+ const log=(h)=>{q('#nL').innerHTML+='<br>'+h;q('#nL').scrollTop=1e4;};
+ const draw=(msg)=>{
+  const cb=[0,1,2].map(i=>{const c=cache[i];const cls=!c?'':c.ver<sv?'new':'have';return '<i class="'+cls+'" title="'+(c?'v'+c.ver:'')+'" style="width:44px;height:30px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#081026;font-weight:800">'+(c?'v'+c.ver+(c.fresh?'':'?'):'')+'</i>';}).join('');
+  const sb=[0,1,2].map(()=>'<i class="have" style="width:44px;height:30px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#081026;font-weight:800">v'+sv+'</i>').join('');
+  q('#nV').innerHTML='<div class="row" style="gap:14px;align-items:stretch"><div class="box" style="min-width:190px"><div class="kicker">💻 Client A</div><div class="sub" style="font-size:14px;margin:6px 0">handle: <b class="mono '+(fh?'c-t':'')+'">'+(fh||'—')+'</b></div><div class="sub" style="font-size:13px">cache</div><span class="pieces" style="justify-content:center">'+cb+'</span></div><div style="align-self:center;text-align:center;min-width:120px"><div class="arr">⇄</div><div class="mono c-a" style="font-size:12.5px">'+(msg||'')+'</div></div><div class="box" style="min-width:190px"><div class="kicker">🖥 NFS server'+(boot?' <span class="c-k">(rebooted)</span>':'')+'</div><div class="sub" style="font-size:14px;margin:6px 0">notes.txt · <b class="c-t">version '+sv+'</b></div><div class="sub" style="font-size:13px">disk</div><span class="pieces" style="justify-content:center">'+sb+'</span></div></div>';
+  q('#nP').textContent=rpc;q('#nH').textContent=hits;};
+ const reset=()=>{fh=null;cache=[null,null,null];sv=1;rpc=0;hits=0;boot=false;q('#nL').innerHTML='<span class="w">Client A wants /home/ali/notes.txt. Press 📂 Open.</span>';draw('');};
+ q('#nZ').onclick=reset;
+ q('#nO').onclick=()=>{if(fh){log('Already open, handle '+fh+'.');return;}rpc+=3;fh='0x2A';log('LOOKUP "home" → 0x11 · LOOKUP "ali" → 0x23 · LOOKUP "notes.txt" → <span class="ok">0x2A</span> (3 RPCs)');draw('LOOKUP ×3');};
+ q('#nR').onclick=()=>{if(!fh){log('<span class="bad">Open the file first (no handle yet).</span>');return;}
+  const b=+q('#nB').value,c=cache[b],L='block '+(b+1);
+  if(c&&c.fresh){hits++;if(c.ver<sv)log('<span class="bad">⚠ Cache hit on '+L+': got v'+c.ver+', but the server has v'+sv+'. Stale data!</span> (0 RPCs)');else log('<span class="ok">✓ Cache hit</span> on '+L+' (v'+c.ver+'). No RPC needed.');draw('— (cache)');return;}
+  if(c&&!c.fresh){rpc++;if(c.ver===sv){c.fresh=true;hits++;log('GETATTR(0x2A): unchanged → reuse cached '+L+' <span class="ok">(1 RPC)</span>');draw('GETATTR');return;}
+   rpc++;cache.forEach(x=>{if(x)x.fresh=false;});cache[b]={ver:sv,fresh:true};log('GETATTR(0x2A): <span class="w">changed!</span> → READ(0x2A, '+(b*4096)+', 4096) → v'+sv+' (2 RPCs)');draw('GETATTR + READ');return;}
+  rpc++;cache[b]={ver:sv,fresh:true};log('READ(0x2A, offset '+(b*4096)+', 4096) → '+L+' v'+sv+' (1 RPC)'+(boot?' <span class="ok">· works after reboot: the server needs no memory of us</span>':''));boot=false;draw('READ');};
+ q('#nW').onclick=()=>{cache.forEach(x=>{if(x)x.fresh=false;});log('⏱ 3 seconds pass. Cached blocks must be checked again ("?").');draw('');};
+ q('#nX').onclick=()=>{sv++;log('<span class="w">✏ Client B writes notes.txt → server now has v'+sv+'.</span> Client A does not know yet.');draw('');};
+ q('#nC').onclick=()=>{boot=true;log('<span class="bad">💥 Server crashed and rebooted.</span> It kept no client table, so there is nothing to rebuild. Try a READ.');draw('');};
+ reset();
+};
+
+/* --- Clustered FS: distributed lock manager demo --- */
+W.cfs=function(el){
+ const NM=['A','B','C'];let alive,mode,holders,queue,ver,dirty,fenced;
+ el.innerHTML='<div class="vis" style="gap:8px"><div class="row" style="gap:6px"><select id="kN"><option value="0">Node A</option><option value="1">Node B</option><option value="2">Node C</option></select><button class="btn t" id="kR">📖 Read lock</button><button class="btn" id="kW">✏ Write lock</button><button class="btn t" id="kU">🔓 Release</button><button class="btn k" id="kX">💥 Crash</button><button class="btn" id="kZ">↺</button></div><div id="kV" style="width:100%"></div><div class="log" id="kL" style="height:112px"></div></div>';
+ const q=s=>el.querySelector(s);
+ const log=h=>{q('#kL').innerHTML+='<br>'+h;q('#kL').scrollTop=1e4;};
+ const draw=()=>{
+  const nodes=NM.map((n,i)=>{const st=!alive[i]?'<span class="c-k">'+(fenced[i]?'✂ fenced':'💥 down')+'</span>':holders.has(i)?(mode==='W'?'<span class="c-a">✏ writing</span>':'<span class="c-t">📖 reading</span>'):queue.some(x=>x.n===i)?'<span class="c-k">⏳ waiting ('+(queue.find(x=>x.n===i).m==='W'?'write':'read')+')</span>':'<span class="sub" style="font-size:13px">idle</span>';
+   return '<div class="box '+(!alive[i]?'bad':holders.has(i)?(mode==='W'?'hl':'ok'):'')+'" style="min-width:140px;padding:9px"><div style="font-weight:800">🖥 Node '+n+'</div><div style="font-size:14px;margin-top:4px">'+st+'</div>'+(dirty[i]?'<div class="sub" style="font-size:12px">cache: unsaved changes</div>':'')+'</div>';}).join('');
+  const lk=mode?(mode==='W'?'EXCLUSIVE (write) → Node '+NM[[...holders][0]]:'SHARED (read) → '+[...holders].map(h=>'Node '+NM[h]).join(', ')):'free';
+  q('#kV').innerHTML='<div class="row" style="gap:8px">'+nodes+'</div><div class="arr" style="font-size:18px">⇣</div><div class="row" style="gap:8px"><div class="box" style="border-color:var(--amber);font-size:14.5px">🔒 <b>DLM</b> · accounts.db: <b class="c-a">'+lk+'</b>'+(queue.length?' · queue: '+queue.map(x=>NM[x.n]+'('+x.m+')').join(', '):'')+'</div><div class="box" style="border-color:var(--purple);font-size:14.5px">💽 <b>Shared SAN</b> · accounts.db <b class="c-t">v'+ver+'</b></div></div>';};
+ const grant=()=>{while(queue.length){const r=queue[0];if(!alive[r.n]){queue.shift();continue;}
+   if(r.m==='W'&&holders.size===0){mode='W';holders.add(r.n);dirty[r.n]=true;queue.shift();log('<span class="ok">✅ DLM: write lock → Node '+NM[r.n]+'</span> (it was waiting)');break;}
+   if(r.m==='R'&&mode!=='W'){mode='R';holders.add(r.n);queue.shift();log('<span class="ok">✅ DLM: read lock → Node '+NM[r.n]+'</span>, reads v'+ver+' from the shared disk');continue;}
+   break;}
+  if(!holders.size)mode=null;};
+ const ask=m=>{const i=+q('#kN').value,n='Node '+NM[i];
+  if(!alive[i]){log('<span class="bad">'+n+' is down.</span>');return;}
+  if(holders.has(i)||queue.some(x=>x.n===i)){log(n+' already holds or is waiting for a lock.');return;}
+  if(m==='R'&&mode!=='W'&&!queue.length){mode='R';holders.add(i);log('<span class="ok">✅ DLM: shared read lock → '+n+'</span>. Reads v'+ver+'. Other readers may join.');}
+  else if(m==='W'&&holders.size===0&&!queue.length){mode='W';holders.add(i);dirty[i]=true;log('<span class="ok">✅ DLM: exclusive write lock → '+n+'</span>. It changes accounts.db in its cache.');}
+  else{queue.push({n:i,m});log('<span class="w">⏳ '+n+' must wait</span>: '+(mode==='W'?'Node '+NM[[...holders][0]]+' is writing':'readers are active')+'.');}
+  draw();};
+ const reset=()=>{alive=[true,true,true];mode=null;holders=new Set();queue=[];ver=1;dirty=[false,false,false];fenced=[false,false,false];q('#kL').innerHTML='<span class="w">Three nodes share one SAN disk holding accounts.db. Choose a node and ask the DLM for a lock.</span>';draw();};
+ q('#kR').onclick=()=>ask('R');q('#kW').onclick=()=>ask('W');q('#kZ').onclick=reset;
+ q('#kU').onclick=()=>{const i=+q('#kN').value;if(!holders.has(i)){log('Node '+NM[i]+' holds no lock.');return;}
+  if(mode==='W'){ver++;dirty[i]=false;log('💾 Node '+NM[i]+' flushes its changes to the shared disk → <span class="ok">accounts.db v'+ver+'</span>');}
+  holders.delete(i);log('🔓 Node '+NM[i]+' releases its lock.');if(!holders.size)mode=null;grant();draw();};
+ q('#kX').onclick=()=>{const i=+q('#kN').value,n='Node '+NM[i];if(!alive[i])return;
+  const wasW=holders.has(i)&&mode==='W';alive[i]=false;queue=queue.filter(x=>x.n!==i);
+  log('<span class="bad">💥 '+n+' crashed.</span> ① Others miss its <b>heartbeats</b>.');draw();
+  timers.push(setTimeout(()=>{fenced[i]=true;log('② <span class="w">✂ Fencing</span>: '+n+' is cut off from the SAN, so it cannot write garbage.');draw();},900));
+  timers.push(setTimeout(()=>{const helper=[0,1,2].find(x=>alive[x]);log('③ Node '+(helper!==undefined?NM[helper]:'?')+' <b>replays '+n+'\'s journal</b>: '+(wasW?'committed changes applied, half-done ones dropped. Disk stays <span class="ok">consistent at v'+ver+'</span>.':'nothing unfinished to repair.'));dirty[i]=false;draw();},1800));
+  timers.push(setTimeout(()=>{if(holders.has(i)){holders.delete(i);if(!holders.size)mode=null;}log('④ <span class="ok">🔓 DLM frees '+n+'\'s locks.</span>');grant();draw();},2700));};
+ reset();
+};
+
+/* --- GFS read --- */
+W.gfs=function(el){
+ const NC=5,CH=64;let alive,place,last,cached;
+ const base=()=>[...Array(NC).keys()].map(i=>[0,1,2].map(j=>(i+j)%5));
+ el.innerHTML='<div class="vis" style="gap:8px"><div class="row" style="gap:6px">Offset: <select id="gO">'+[10,100,200,290].map(v=>'<option value="'+v+'"'+(v===200?' selected':'')+'>'+v+' MB</option>').join('')+'</select><button class="btn t" id="gR">▶ Read</button><select id="gK">'+[1,2,3,4,5].map(v=>'<option value="'+(v-1)+'">CS'+v+'</option>').join('')+'</select><button class="btn k" id="gX">💥 Kill</button><button class="btn" id="gM">🔁 Master re-replicates</button><button class="btn" id="gZ">↺</button></div><div id="gV" style="width:100%"></div><div class="log" id="gL" style="height:112px"></div></div>';
+ const q=s=>el.querySelector(s);
+ const log=h=>{q('#gL').innerHTML+='<br>'+h;q('#gL').scrollTop=1e4;};
+ const draw=(hlChunk,hlServer)=>{
+  const sv=[...Array(5).keys()].map(s=>{const has=[...Array(NC).keys()].filter(c=>place[c].includes(s));const dead=!alive[s];
+   return '<div class="box '+(dead?'bad':s===hlServer?'hl':'')+'" style="padding:8px;min-width:88px;'+(dead?'opacity:.55':'')+'"><div style="font-weight:800;font-size:14px">'+(dead?'💥 ':'🗄 ')+'CS'+(s+1)+'</div><div class="row" style="gap:3px;margin-top:5px">'+has.map(c=>'<span class="pill" style="padding:2px 7px;font-size:12px;'+(c===hlChunk?'background:var(--amber);color:#2a1a00':'')+'">c'+c+'</span>').join('')+'</div></div>';}).join('');
+  q('#gV').innerHTML='<div class="row"><div class="box" style="font-size:15px;border-color:var(--purple)">🧠 <b>Master</b> · logs.dat = 5 chunks (c0 to c4) · '+(hlChunk!=null?'<span class="c-a">c'+hlChunk+' → '+place[hlChunk].map(s=>'CS'+(s+1)).join(', ')+'</span>':'metadata only')+'</div></div><div class="row" style="gap:6px;margin-top:8px">'+sv+'</div>';};
+ const reset=()=>{alive=[true,true,true,true,true];place=base();last=null;cached={};draw(null,null);q('#gL').innerHTML='<span class="w">logs.dat is 300 MB, stored as 5 chunks of 64 MB, each on 3 chunkservers. Pick an offset and press ▶ Read.</span>';};
+ q('#gZ').onclick=reset;
+ q('#gR').onclick=()=>{const off=+q('#gO').value,c=Math.floor(off/CH);
+  log('① Client: '+off+' MB ÷ 64 MB → <b class="w">chunk index '+c+'</b>');
+  if(cached[c])log('② Location already cached → <span class="ok">skip the master</span>');
+  else{log('② Master: chunk '+c+' → handle 0x'+(0xA0+c).toString(16).toUpperCase()+' at '+place[c].map(s=>'CS'+(s+1)).join(', '));cached[c]=true;}
+  const live=place[c].filter(s=>alive[s]);
+  if(!live.length){log('<span class="bad">③ No live replica of chunk '+c+'. Read failed!</span>');draw(c,null);return;}
+  const s=live[0];const skipped=place[c].filter(x=>!alive[x]);
+  log('③ Read data directly from <span class="ok">CS'+(s+1)+'</span>'+(skipped.length?' (skipped dead '+skipped.map(x=>'CS'+(x+1)).join(', ')+')':'')+' · master not involved');
+  last=s;draw(c,s);};
+ q('#gX').onclick=()=>{const s=+q('#gK').value;if(!alive[s])return;alive[s]=false;cached={};draw(null,null);const lost=[...Array(NC).keys()].filter(c=>place[c].includes(s));log('<span class="bad">💥 CS'+(s+1)+' stopped sending heartbeats.</span> Chunks '+lost.map(c=>'c'+c).join(', ')+' now have fewer than 3 copies.');};
+ q('#gM').onclick=()=>{let moved=0;for(let c=0;c<NC;c++){place[c]=place[c].filter(s=>alive[s]);
+   while(place[c].length<3){const cand=[0,1,2,3,4].filter(s=>alive[s]&&!place[c].includes(s));if(!cand.length)break;const counts=cand.map(s=>place.filter(p=>p.includes(s)).length);const pick=cand[counts.indexOf(Math.min(...counts))];
+    if(!place[c].length){log('<span class="bad">c'+c+' has no copy left to copy from.</span>');break;}
+    log('🔁 copy c'+c+' from CS'+(place[c][0]+1)+' → <span class="ok">CS'+(pick+1)+'</span>');place[c].push(pick);moved++;}}
+  cached={};log(moved?'<span class="ok">✓ Every chunk is back to 3 live copies.</span>':'Nothing to repair.');draw(null,null);};
+ reset();
+};
+
+/* --- quiz (questions come from the slide) --- */
+W.quiz=function(el){el.innerHTML='<div class="vis" id="qz" style="gap:10px;width:92%"></div>';};
+W.quiz.step=function(k,s){const box=document.getElementById('qz');if(!box)return;const QZ=s.quiz;
+ if(k>QZ.length){box.innerHTML='<div style="font-size:70px">🏆</div><div class="big c-t">Well done!</div><div class="sub">'+(part===0?'Assignment 4 released · due Week 14':'Quiz 4 this week · Assignment 4 due Week 14')+'</div>';return;}
+ const q=QZ[k-1];box.innerHTML='<div class="kicker" style="color:var(--amber)">Question '+k+' of '+QZ.length+': choose the best answer</div>'+q.o.map((t,i)=>'<button class="opt" data-i="'+i+'">'+String.fromCharCode(65+i)+'. '+t+'</button>').join('')+'<div class="fb" id="qfb"></div>';
+ box.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{box.querySelectorAll('.opt').forEach(x=>x.classList.remove('right','wrong'));const ok=+b.dataset.i===q.a;b.classList.add(ok?'right':'wrong');
+  const f=box.querySelector('#qfb');f.style.color=ok?'var(--teal)':'var(--pink)';f.textContent=ok?'✔ Correct! '+q.e+' Press Space for the next question.':'✘ Not quite. Try again.';});};
+
+setPart(location.hash==='#part2'?1:0);
+</script>
+</body>
+</html>

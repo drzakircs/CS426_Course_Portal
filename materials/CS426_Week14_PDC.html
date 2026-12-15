@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CS-426 · Week 14 · Content Delivery Networks and DASH</title>
+<title>CS426 Week 12 | Peer-to-Peer and Hybrid Systems Made Simple</title>
+<style>
+:root{color-scheme:dark;--bg:#080f24;--bg2:#030814;--panel:#0f1a33;--panel2:#13213f;--line:rgba(171,193,215,.18);
+ --ink:#eef6ff;--muted:#abc1d7;--teal:#45e3c2;--amber:#ffcc77;--pink:#ff8fa8;--purple:#b7a0ff;--blue:#7cc4ff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg2);color:var(--ink);font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;overflow:hidden}
+.stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+.frame{width:1280px;height:760px;flex:none;transform-origin:center;background:radial-gradient(ellipse at 80% 0%,#1a1640 0%,var(--bg) 55%);border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.top{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line)}
+.logo{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--purple),var(--teal));color:#081026;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:16px}
+.brand b{display:block;font-size:14px;letter-spacing:.06em;font-weight:800}
+.brand span{font-size:11.5px;color:var(--muted)}
+.dots{margin-left:auto;display:flex;gap:5px}
+.dots button{width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:10.5px;font-weight:700;cursor:pointer}
+.dots button.seen{color:var(--ink);border-color:rgba(171,193,215,.4)}
+.dots button.on{background:var(--purple);color:#14102b;border-color:var(--purple)}
+.tbtn{height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:13px;font-weight:700;cursor:pointer}
+.tbtn:hover{border-color:var(--purple)}
+.main{flex:1;display:flex;flex-direction:column;padding:14px 26px 10px;min-height:0}
+.kicker{font-size:12.5px;font-weight:800;letter-spacing:.12em;color:var(--purple);text-transform:uppercase}
+h1{font-size:36px;font-weight:900;margin:4px 0 12px;letter-spacing:-.01em}
+.cols{flex:1;display:grid;grid-template-columns:1fr 1.08fr;gap:16px;min-height:0}
+.pane{background:rgba(15,26,51,.75);border:1px solid var(--line);border-radius:14px;padding:16px;min-height:0;position:relative;overflow:hidden}
+.left{display:flex;flex-direction:column}
+.stephead{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--muted);margin-bottom:12px}
+.bars{display:flex;gap:4px}.bars i{width:22px;height:6px;border-radius:99px;background:rgba(171,193,215,.2)}.bars i.on{background:var(--purple)}
+.steps{display:flex;flex-direction:column;gap:9px}
+.st{display:flex;gap:12px;align-items:flex-start;background:rgba(19,33,63,.8);border:1px solid var(--line);border-radius:11px;padding:10px 12px;font-size:16.5px;line-height:1.42;animation:in .35s ease}
+.st .n{flex:none;width:24px;height:24px;border-radius:7px;background:rgba(69,227,194,.18);color:var(--teal);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.st.cur{background:rgba(255,204,119,.12);border-color:rgba(255,204,119,.55)}
+.st.cur .n{background:var(--amber);color:#2a1a00}
+.st.cur.idea{background:rgba(183,160,255,.14);border-color:rgba(183,160,255,.6)}
+.st.cur.idea .n{background:var(--purple);color:#14102b}
+.st b{color:#fff}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.lefthint{margin-top:auto;font-size:13px;color:var(--muted);font-weight:600;padding-top:8px}
+.lefthint.done{color:var(--teal)}
+kbd{display:inline-block;border:1px solid rgba(171,193,215,.45);border-radius:6px;padding:1px 8px;font-family:inherit;font-size:12px;font-weight:800;color:var(--ink);background:var(--panel2);margin:0 3px}
+.right{display:flex;align-items:center;justify-content:center}
+.vis{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;animation:in .4s ease}
+.bottom{display:flex;align-items:center;gap:14px;padding:12px 26px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.bottom .pos{margin-left:auto;font-weight:700;color:var(--ink)}
+.navb{height:38px;padding:0 18px;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.navb.next{background:var(--purple);color:#14102b;border-color:var(--purple)}
+.navb.next.slide{background:var(--teal);border-color:var(--teal);color:#062a22}
+.big{font-size:46px;font-weight:900;line-height:1.15}
+.mid{font-size:26px;font-weight:800;line-height:1.3}
+.sub{font-size:17px;color:var(--muted);font-weight:600}
+.c-t{color:var(--teal)}.c-a{color:var(--amber)}.c-p{color:var(--purple)}.c-k{color:var(--pink)}.c-b{color:var(--blue)}
+.box{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:16px;font-weight:600;transition:all .3s}
+.box.hl{border-color:var(--amber);box-shadow:0 0 0 3px rgba(255,204,119,.18);background:rgba(255,204,119,.1)}
+.box.ok{border-color:var(--teal);background:rgba(69,227,194,.1)}
+.box.bad{border-color:var(--pink);background:rgba(255,143,168,.1)}
+.box.dim{opacity:.3}
+.modal{position:fixed;inset:0;background:rgba(3,8,20,.75);display:none;align-items:center;justify-content:center;z-index:50}
+.modal.on{display:flex}
+.modal .card{width:min(860px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 26px}
+.modal h2{font-size:20px;display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.modal h2 span{margin-left:auto;font-size:12px;color:var(--muted)}
+.modal p{font-size:16px;line-height:1.6;color:#dbe8f6}
+ 
+.flex,.sort{display:flex;align-items:center;justify-content:center;gap:10px}
+.vis .tbtn{font-size:16px;height:40px;background:#21345b}
+.vis .tbtn:hover{color:var(--teal)}
+.vis>.box{min-width:340px}
+.sort{width:460px;justify-content:space-between;background:var(--panel2);padding:8px 14px;border:1px solid var(--line);border-radius:10px;cursor:grab;font-weight:bold}
+table{border-spacing:4px;width:100%;font-size:17px}
+td{padding:15px 7px;background:#192b4c;border-radius:6px}
+tr:first-child td{color:var(--purple);font-weight:bold}
+.lit td{background:#433847;color:var(--amber)}
+.bar{display:grid;width:96%;grid-template-columns:110px 1fr 110px;gap:10px;align-items:center}
+.bar div{background:#23365a;border-radius:6px}
+.bar i{display:block;height:24px;border-radius:6px}
+#stats,#answer:not([hidden]){display:grid;gap:14px;width:96%;justify-items:stretch}
+input,progress{width:300px;vertical-align:middle;accent-color:var(--teal)}
+progress{width:100%;height:26px}
+label{font-weight:bold}
+pre{text-align:left;font:19px/1.5 monospace;background:#060d20;color:var(--teal);padding:22px;border-radius:14px}
+#mText b{color:var(--teal)}
+ul{margin:5px 0 12px 24px;line-height:1.45}
+.modal .card{max-height:95vh;overflow:auto}
+.vis{gap:15px}
+.vis>.tbtn{min-width:215px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+.st{font-size:19px;padding:14px;line-height:1.37}
+.steps{gap:14px}
+.st:not(.cur){animation:none}.st.cur{animation:appear .32s ease-out}@keyframes appear{from{opacity:0;transform:scale(.97)}}
+.bar i{transform-origin:left;animation:grow .8s ease-out}
+@keyframes grow{from{transform:scaleX(0)}}
+.film{display:grid;grid-template-columns:85px repeat(3,140px);gap:7px;align-items:center}
+.film span{padding:17px 3px;border-radius:9px;background:#213556;color:#aec4e0}
+.film .clip{animation:select .58s backwards;background:var(--teal);color:#061b28;font-weight:bold}
+@keyframes select{from{background:#213556;color:#aec4e0;transform:scale(.9)}75%{background:var(--amber);transform:scale(1.05)}}
+.trace{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--teal);font-weight:bold}
+.trace i{width:80px;height:2px;background:#526b90;position:relative}
+.trace i:after{content:"";position:absolute;top:-4px;left:0;width:10px;height:10px;border-radius:50%;background:var(--amber);animation:travel .75s 2 both}
+.trace i:nth-of-type(2):after{animation-delay:.75s}
+@keyframes travel{from{transform:translateX(0);opacity:0}20%,85%{opacity:1}to{transform:translateX(74px);opacity:0}}
+.quality{width:400px;margin:auto;height:6px}
+.quality:after{content:"";display:block;width:90px;height:6px;border-radius:6px;background:var(--amber);transform:translateX(calc(var(--slot)*100px + 5px));animation:shift .6s ease}
+.quality+.flex .box{width:90px;padding:9px}
+@keyframes shift{from{transform:translateX(calc(var(--before)*100px + 5px))}}
+.vis>.box.hl,.vis>.box.ok,.sort{animation:in .4s both}.lit td{animation:appear .4s both}
+.vis>.box:nth-child(3),.sort:nth-child(3){animation-delay:.12s}
+.vis>.box:nth-child(5),.sort:nth-child(4){animation-delay:.24s}
+.vis>.box:nth-child(7),.sort:nth-child(5){animation-delay:.36s}
+@media(prefers-reduced-motion:reduce){*,:after{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="stage"><div class="frame" id="frame">
+ <div class="top">
+  <div class="logo">CS</div>
+<div class="brand"><b>CS-426 · PARALLEL &amp; DISTRIBUTED COMPUTING</b><span>Dr. Zakir Khan · Air University, Kamra</span></div>
+
+  <div class="dots" id="dots"></div>
+  <button class="tbtn" id="bNotes">☼ Notes</button>
+  <button class="tbtn" id="bFs" title="Full screen">⛶</button>
+ </div>
+ <div class="main">
+  <div class="kicker" id="kicker"></div>
+  <h1 id="title"></h1>
+  <div class="cols">
+   <div class="pane left"><div class="stephead"><span id="stepLbl"></span><span class="bars" id="bars"></span></div><div class="steps" id="steps"></div><div class="lefthint" id="hint"></div></div>
+   <div class="pane right" id="right"></div>
+  </div>
+ </div>
+ <div class="bottom">
+  <span><kbd>Space</kbd> or <kbd>→</kbd> = next step · <kbd>←</kbd> = back · N notes · F full screen</span>
+  <span class="pos" id="pos"></span>
+  <button class="navb" id="bBack">← Back</button>
+  <button class="navb next" id="bNext">Next step →</button>
+ </div>
+</div></div>
+<div class="modal" id="modal"><div class="card"><h2>Tutor notes <span id="mSlide"></span><button class="tbtn" id="mClose">✕ Close</button></h2><div id="mText"></div></div></div>
+
+<script>
+/* ============ helpers ============ */
+const V=(h)=>'<div class="vis">'+h+'</div>';
+const raw="One replay, thousands of viewers|A six wins the final. Everyone taps replay.|One server in Kamra must send the same clip thousands of times.|A content delivery network (CDN) puts copies closer to fans.|Nearby copies reduce delay and share the work.|@stadium|Which resource fills up if every viewer streams at once?|Estimate outgoing traffic as viewers × stream bitrate.\nWhere does the replay live?|The origin in Kamra holds the original replay.|An edge server near viewers keeps a copy, called a replica.|Its cache saves popular copies for reuse, as in Week 12.|One origin can supply many edges.|@route|If a copy disappears, where can we get it again?|Label the source and the serving node separately.\nWhich route is faster?|Choose a city to watch the replay.|A nearby edge already has the clip.|Switch to origin only. Compare the delay in milliseconds.|A short network path can save a long wait.|@map|Which city saves the most delay in this model?|Compare both routes for the same user and object.\nHow does the phone find an edge?|Recall Week 11. DNS turns a name into an address.|The CDN can suggest a nearby edge with a short queue.|The phone uses HTTPS to request the clip from that address.|DNS finds the server. HTTPS carries the video.|@dns|Could a cached DNS answer delay a route change?|Separate the DNS reply from the media transfer.\nCan a farther edge win?|RTT means the time for a network round trip.|Add the queue delay to each RTT.|Predict the winner, then tap an edge to reveal the totals.|A busy local edge can lose to a distant one.|@game|Why can the least busy server still lose?|Show the sum for every candidate in milliseconds.\nWill the next request be a hit?|Request A. A miss fetches it from the origin.|Ask again. A fresh copy gives a hit and saves a fetch.|Time to live (TTL) limits freshness. Set it to zero to expire A, or purge A to remove it.|Hit ratio = hits ÷ requests. Watch the origin count.|@cache|What happens to origin load at zero TTL?|Here each miss makes one origin request.\nSend now or wait for demand?|Push the final replay to edges before viewers ask.|Pull an old lecture only when someone requests it.|Push can waste space. Pull can delay the first view.|Push suits known demand. Pull suits a large archive.|@push|What if a pushed clip is never watched?|Compare first-view delay and wasted transfers.\nQuick check · CDN|Choose an answer and read the reason.|Think about where the copy lives.|Explain how a hit saves work.|Choose a suitable edge and reuse fresh copies.|@quiz|Which decision happens before the HTTP request?|Trace selection, lookup and any origin fetch in order.\nWhy does the replay freeze?|A bus leaves Lahore. The phone’s connection slows.|The player uses up saved video in its buffer.|DASH means Dynamic Adaptive Streaming over HTTP. It lets the player switch quality.|A smaller stream can keep the replay moving.|@signal|Why might a clear picture freeze on a weak link?|Compare available throughput with encoded bitrate.\nOne replay, four quality levels|Split the replay into short segments.|Encode each segment at several bitrates. This is the bitrate ladder.|Keep the same time boundaries so the player can switch quality.|Change quality at a boundary without skipping the action.|@film|Why must the next piece start at the same point?|A segment represents media time, not a fixed byte count.\nHow does the player choose?|The MPD (Media Presentation Description) lists rates and segment URLs or templates.|The player estimates speed from recent downloads.|At 4 Mbps, an 80% safety budget allows 3.2 Mbps. Choose 3 Mbps.|The player picks a version for each new segment.|@choose|What happens if the estimate falls to 2 Mbps?|The 80% rule is an example, not a DASH requirement.\nCan you prevent a stall?|Download one segment at 8 Mbps.|Drop to 1 Mbps. Predict the result, then download again.|The old estimate causes a stall. Download once more to see the lower rate.|The buffer buys time while the player adapts.|@player|Why can a slower link cause a stall before a downshift?|Count stalls separately from seconds spent waiting.\nBuild the replay’s journey|Encode the video and publish the files at the origin.|An edge caches the pieces. A phone plays them.|Drag the stages into order and check your answer.|Follow the media from encoder to viewer.|@build|Where should the MPD be published?|Distinguish processing from storage and delivery.\nA national final in three cities|Lahore has 6,000 viewers, Karachi 3,000 and Peshawar 1,000.|At 3 Mbps each, 10,000 fans need 30 Gbps in total.|If Lahore gets busy, redirect new requests. A slow phone can also lower quality.|The CDN picks a route. The player picks a rate.|@demand|How much traffic must Lahore handle at this rate?|Multiply viewers by Mbps and divide by 1,000 for Gbps.\nWho sends the video?|Client-server delivery relies on a central service.|In peer-to-peer (P2P), viewers share pieces with others.|A CDN uses managed edges to serve many local viewers.|Look for the link or server that limits delivery.|@table|Which approach depends on peers staying online?|A CDN still uses client-server connections at its edges.\nQuick check · DASH and the final|Answer three questions about the replay.|Assignment 4 is due this week.|Week 15 covers Big Data and distributed processing.|Nearby copies reduce delay. Adaptive quality helps prevent stalls.|@quiz|Which component knows how much playback is buffered?|Justify the next segment choice using rate and buffer.";
+const answers=["At 3 Mbps each, 1,000 viewers need 3 Gbps of outgoing capacity. A shared link can saturate.", "A healthy origin can refill a missing edge copy. Keep the master file available independently.", "A request after eviction is a miss. The edge may fetch the object again.", "A regional edge may be enough when demand is low. Compare measured delay with the cost of a new site.", "Karachi saves 76 ms in this example. Subtract 12 from 88 for the same request.", "A resolver can keep the old address until its DNS TTL ends. This is separate from video freshness.", "Edge A ties B at a queue delay of 28 ms because 12 + 28 = 40.", "A long path can outweigh a short queue. The winning edges in order are Peshawar, Karachi and Lahore.", "Each empty edge can miss independently even when the object name is identical.", "Purge the old object or publish a new versioned URL. Purge messages need time to reach all sites.", "With one slot, B replaces A. The last A misses too, so the origin receives three requests.", "At zero TTL every request in this lab goes to the origin. Real caches can also validate a stored copy.", "An unused pushed file consumes storage and transfer capacity without saving a viewer any delay.", "DNS can select the address before the player sends its HTTP request. The edge then checks its cache.", "If the encoded rate exceeds throughput for long enough, the player drains its buffer.", "Aligned timestamps avoid repeating or skipping the action when the quality changes.", "Six megabits equal 0.75 megabytes before overhead. Mbps measures a rate.", "The bandwidth attribute gives bits per second. Combine it with duration for an approximate segment size.", "The new budget is 1.6 Mbps. The 1.2 Mbps representation is the largest one that fits.", "At least three seconds of saved playback cover the transfer if there is no other delay.", "The first slow transfer still uses the old estimate. If no level fits, the model tries 240p and may stall again.", "The player picks the representation. The edge responds to the requested segment URL.", "Publish the MPD with the media at the origin. Check that each referenced object is available.", "Lahore needs 18 Gbps before overhead. Cache hits save upstream traffic while viewers still receive all bytes.", "An empty replacement edge can generate new misses. Check both edge queues and origin traffic.", "Peer delivery depends on the availability and upload capacity of other participants.", "Partition logs by city, count hits and requests, then combine the counts before calculating a national ratio.", "The player tracks playable seconds. The edge sees requests but usually lacks the exact playback state."];
+
+const $=id=>document.getElementById(id), cities=['Lahore','Karachi','Peshawar'], rates=[.4,1.2,3,5], qualities=['240p','480p','720p','1080p']
+let cur=0,k=1,seen=new Set([0]),W={},stopAll=()=>{}
+const btn=(s,f)=>'<button class="tbtn" onclick="'+f+'">'+s+'</button>', row=s=>'<div class="flex">'+s+'</div>', box=(s,c='')=>'<div class="box '+c+'">'+s+'</div>', label=s=>'<div class="kicker">'+s+'</div>',mid=s=>'<div class="mid c-t">'+s+'</div>',sub=s=>'<div class="sub">'+s+'</div>'
+function table(data,hi=-1){return '<table>'+data.split('|').map((r,i)=>'<tr class="'+(i===hi?'lit':'')+'">'+r.split('/').map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</table>'}
+function bars(title,names,vals,unit,hi){return label(title)+names.map((x,i)=>'<div class="bar"><b>'+x+'</b><div><i style="width:'+vals[i]*95/Math.max(...vals)+'%;background:var(--'+(i===hi?'amber':'teal')+')"></i></div>'+vals[i]+' '+unit+'</div>').join('')}
+function flow(str,h){return str.split('/').map((v,i)=>(i?'<b class="c-b">↓</b>':'')+box(v,i===h?'hl':'')).join('')}
+function map(i=-1,origin=false){
+let pts=[[422,145],[132,279],[234,63]],src=[320,83]
+return '<svg width="550" height="315" viewBox="0 0 550 315"><path fill="#172f4d" stroke="#426182" stroke-width="2" d="M85 258L35 177 129 194 194 152 183 112 235 28 346 12 384 52 362 94 437 161 349 238 263 227 197 296Z"/>'+pts.map(([x,y],j)=>'<path d="M320 83 L'+x+' '+y+'" stroke="'+('#657597')+'" stroke-width="3" stroke-dasharray="6 4"/>' ).join('')+pts.concat([src]).map(([x,y],j)=>'<circle cx="'+x+'" cy="'+y+'" r="9" fill="'+(j===3?'#b7a0ff':'#45e3c2')+'"/><text x="'+x+'" y="'+(y-17)+'" text-anchor="middle" fill="white" font-size="16">'+(cities[j]||'Kamra origin')+'</text>'+(i===j?'<path d="M'+(origin?x+48:x)+' '+(origin?y+20:y)+(origin?' L320 83':' l48 20')+'" stroke="#ffcc77" stroke-width="4"/>'+light('M'+(origin?320:x)+' '+(origin?83:y)+' L'+(x+48)+' '+(y+20),origin?1.7:.65)+'<circle cx="'+(x+48)+'" cy="'+(y+20)+'" r="8" fill="#ffcc77"/>':'')).join('')+'</svg>'}
+const visuals={
+copies:()=>label('Origin library')+row(['A','B','C','D'].map(x=>box('Clip '+x)).join(''))+mid('↓')+label('Edge cache · two slots')+row(box('Clip A','ok')+box(k<3?'Clip B':'Clip D','hl'))+sub(k<3?'Two local replicas':'D replaces B at the edge'),
+geo:()=>label('Pakistan · schematic network')+map()+sub('Three edge sites share one origin'),
+dns:()=>flow('Player asks for video.example/Resolver checks with CDN DNS/Address returned · 192.0.2.8/Player → edge · HTTPS GET',k-1),
+cost:()=>bars('Modelled response delay',['Edge A','Edge B'],k<3?[12,35]:[72,40],'ms',k<3?0:1)+table('Server/RTT/Queue/Total|A/12/60/72 ms|B/35/5/40 ms',k>=3?2:-1)+sub(k<3?'Network trip alone':'Network trip + queue'),
+miss:()=>label('First request · miss')+row(box('Viewer')+' → '+box('Edge')+' → '+box('Origin','hl'))+mid('↓ Store A')+label('Second request · hit')+row(box('Viewer')+' ← '+box('Edge · A','ok'))+sub('Two requests · one origin fetch'),
+ttl:()=>bars('Age of clip A',['Fresh','Check','TTL'],[20,30,30],'s',1)+box('20 s < 30 s · reuse','ok')+box('30 s ≥ 30 s · validate or fetch','hl')+sub('A purge can remove A before expiry.'),
+push:()=>table('Decision/Push/Pull|Trigger/Publisher/Viewer|First request/Ready if fresh/May miss|Good fit/Final replay/Archive|Risk/Unused copies/Cold start',Math.min(k,4)),
+signal:()=>bars('Mobile throughput',['City','Road','Tunnel','Stream'],[8,4,1,5],'Mbps',3)+box('1 Mbps arriving  •  5 Mbps needed','hl')+sub('The player consumes saved video to cover the gap.'),
+segments:()=>label('Aligned media intervals')+table('Version/0–2 s/2–4 s/4–6 s|High/H1/H2/H3|Low/L1/L2/L3')+row(box('H1','ok')+' → '+box('L2','hl')+' → '+box('L3','hl'))+sub('The picture changes quality. The timeline continues.'),
+ladder:()=>bars('Illustrative encodings',qualities,rates,'Mbps',2)+box('720p  •  3 Mbps × 2 s ≈ 6 Mb','hl'),
+mpd:()=>label('Simplified MPD excerpt')+'<pre>&lt;Representation id="hd"\n  bandwidth="3000000"\n  width="1280" height="720"&gt;\n  &lt;SegmentTemplate timescale="1"\n    duration="2" startNumber="1"\n    initialization="hd-init.mp4"\n    media="hd-$Number$.m4s"/&gt;\n&lt;/Representation&gt;</pre>'+sub('After initialization, piece 3 → hd-3.m4s'),
+budget:()=>bars('Budget · 3.2 Mbps',qualities,rates,'Mbps',2)+mid('4 × 0.8 = 3.2 Mbps')+sub('720p fits. The 5 Mbps version exceeds the budget.'),
+demand:()=>bars('Viewer traffic · model',cities,[18,9,3],'Gbps',0)+mid('18 + 9 + 3 = 30 Gbps')+sub('Total edge output at a constant 3 Mbps per viewer'),
+fail:()=>label('Lahore viewer · illustrative delay')+table('Edge/RTT/Queue/Total|Lahore/10/90/100 ms|Karachi/48/15/63 ms|Peshawar/30/6/36 ms',k===1?1:3)+box('Peshawar wins if all three sites are healthy.','ok')+sub('A missing version adds a separate fetch cost.'),
+table:()=>table('Design/Source/Limiting factor|Client-server/Origin/Origin capacity|P2P/Other peers/Peer uploads|CDN/Managed edges/Edge capacity',Math.min(3,k))+sub('Examples • campus files, a shared Linux image, a live final'),
+review:()=>flow('Find an edge · DNS/Reuse a copy · cache/Choose a rate · DASH',k-1)+box('Assignment 4 due this week  →  Week 15 · Big Data','hl')
+}
+const heads=['🎯 Goal of this slide','🗣 What to explain','🌍 Real-life example','❓ Ask the class','📝 Exam tip']
+const examples='A cricket replay goes viral after the last wicket.|A Kamra lecture reaches a hostel through Lahore.|A new revision clip replaces last term’s lecture.|A Karachi audience grows during the final.|Compare a Karachi cache hit with a trip to Kamra.|A campus resolver remembers an edge address.|A Lahore edge queues work during a match.|A Karachi server can be idle but far from Peshawar.|Two students open the same lab recording.|The university corrects a posted timetable.|Two students share one edge during revision.|Replay a lecture after its cached version expires.|Preload a final and fetch old seminars on demand.|A student opens a corrected timetable from a hostel.|A coach moves from city coverage to a weak signal.|A viewer moves from Wi-Fi to mobile data mid-goal.|Two students see the same goal at different resolutions.|A sports app reads its list of available streams.|Hostel Wi-Fi slows when students return.|A bus enters a tunnel during a download.|Drop from 8 to 1 Mbps on a simulated bus ride.|Follow a campus match from camera to phone.|Reconstruct delivery of a graduation recording.|A university final attracts 10,000 viewers.|A busy local edge shifts work to Peshawar.|Compare a campus server, a torrent and a sports stream.|Each city produces logs for later analysis.|A phone changes networks during a replay.'.split('|')
+let S=raw.trim().split('\n').map((line,i)=>{
+i=[0, 1, 4, 5, 7, 11, 12, 13, 14, 15, 18, 20, 22, 23, 25, 27][i];let a=line.split('|'),t=a.shift(),tip=a.pop(),q=a.pop(),v=a.pop(),goal=a.pop()
+let notes=[goal,[a[1],answers[i]],examples[i],q,tip].map((x,j)=>'<b>'+heads[j]+'</b><ul>'+[x].flat().map(y=>'<li>'+y+'</li>').join('')+'</ul>').join('')
+return {t,notes,steps:a.concat('💡 '+goal),widget:/^@(map|game|cache|player|build|quiz)$/.test(v)?v.slice(1):null,vis:h=>V(v[0]==='@'?visuals[v.slice(1)]():v[0]==='?'?label('Predict first · then reveal')+mid(i===10?'A → B → A':'6 Mb  •  2 Mbps  •  1 s saved')+btn('Reveal answer',"$('answer').hidden=false")+'<div id="answer" hidden>'+v.slice(1).split('/').map(x=>box(x,'ok')).join('')+'</div>':label(i===0?'One source · repeated demand':'Media delivery path')+flow(v,Math.min(h-1,v.split('/').length-1))+(i===0?row(['Lahore','Karachi','Peshawar'].map(x=>box(x,'ok')).join('')):''))}
+})
+const light=(path,d=1.6,delay=0)=>matchMedia('(prefers-reduced-motion: reduce)').matches?'':'<circle r="6" fill="#fff" opacity="0"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.08;.92;1" dur="'+d+'s" begin="'+delay+'s" repeatCount="3"/><animateMotion path="'+path+'" dur="'+d+'s" begin="'+delay+'s" repeatCount="3"/></circle>'
+function network(open){
+let direct=open&&k<3
+let art='<svg width="560" height="310" viewBox="0 0 560 310"><g font-size="18" text-anchor="middle" fill="white"><rect x="12" y="116" width="114" height="78" rx="15" fill="#42396c"/><text x="69" y="149">Kamra</text><text x="69" y="174" fill="#d9caff">Origin</text>'
+cities.forEach((c,i)=>{
+let y=50+i*105,p='M126 155 C195 155 180 '+y+' '+(direct?426:227)+' '+y,r='M337 '+y+' H426'
+let line=t=>'<path d="'+t+'" fill="none" stroke="#627e9f" stroke-width="3" stroke-dasharray="5 5"/>'
+art+=line(p)+light(p,1.8,i*.13)+(direct?light(p,1.8,.42+i*.13):line(r)+light(r,.9,.85+i*.13)+'<rect x="227" y="'+(y-24)+'" width="110" height="48" rx="12" fill="#155052"/><text x="282" y="'+(y+6)+'" fill="#74ffdc">Edge '+(i+1)+'</text>')+'<rect x="426" y="'+(y-31)+'" width="130" height="62" rx="12" fill="#24395e"/><text x="491" y="'+(y-5)+'">'+c+'</text><text x="491" y="'+(y+18)+'" font-size="15" fill="#ffcc77">▶  Fans</text>'
+})
+return label(direct?'Direct delivery':'Delivery through a CDN')+art+'</g></svg>'+mid(direct?'One server sends every replay':'One copy per edge, many local views')+btn('Replay animation','render()')}
+visuals.stadium=()=>network(true)
+visuals.route=()=>network(false)
+visuals.film=()=>label('One timeline · four versions')+'<div class="film"><b>Rate</b><b>0–2 s</b><b>2–4 s</b><b>4–6 s</b>'+qualities.map((q,i)=>'<b>'+q+'</b>'+[3,1,2].map((v,j)=>'<span class="'+(i===v?'clip':'')+'" style="animation-delay:'+j*.65+'s">'+rates[i]+' Mb/s</span>').join('')).join('')+'</div>'+mid('1080p → 480p → 720p')+sub('Watch the player switch rows as the replay continues.')+btn('Replay switch','render()')
+visuals.choose=()=>label('MPD · example choices')+bars('Bitrate ladder',qualities,rates,'Mbps',2)+box('4 Mbps × 0.8 = 3.2 Mbps available','hl')+mid('720p · 3 Mbps fits')+sub('80% is an example rule. Players can use other rules.')
+function trace(a,b,c){return '<div class="trace">'+a+'<i></i>'+b+(c?'<i></i>'+c:'')+'</div>'}
+
+let act
+function panel(name,body){$('right').innerHTML=V(row(label(name)+btn('↺ Reset','resetDemo()'))+body)}
+function resetDemo(){W[S[cur].widget]()}
+function choices(arr){return row(arr.map((x,i)=>btn(x,'act('+i+')')).join(''))}
+W.map=()=>{let i=-1,o=false;act=j=>{if(j===3)o=!o;else i=j
+panel('Video request · simulated ms',choices(cities.concat(o?'Use CDN':'Origin only'))+map(i,o)+mid(i<0?'Choose a viewer':cities[i]+' → '+(o?'Kamra origin':cities[i]+' edge')+' · '+(o?[46,88,34]:[9,12,8])[i]+' ms')+sub('Schematic • teal edges hold the replay • gold viewer'))};act(-1)}
+W.game=()=>{let n=0,score=0,msg='',data=[[[9,60],[49,12],[30,4]],[[49,5],[12,22],[65,0]],[[30,5],[65,2],[8,53]]]
+function draw(){let d=data[n];panel('Choose an edge · '+score+' / 3',mid(cities[n]+' viewer')+table('Edge/RTT (ms)/Queue (ms)'+cities.map((x,i)=>'|'+x+'/'+d[i].join('/')).join(''))+(msg?box(msg,msg.startsWith('Correct')?'ok':'hl')+(n<2?btn('Next viewer','act(3)'):mid('Final score · '+score+'/3')):choices(cities)))}
+let sums=()=>data[n].map(([x,y])=>x+y),best=()=>sums().indexOf(Math.min(...sums()))
+act=i=>{if(i===3){n++;msg=''}else{score+=+(i===best());msg=(i===best()?'Correct. ':'Try adding both columns. ')+'Totals in row order are '+sums().join(', ')+' ms. '+cities[best()]+' wins.'}draw()};draw()}
+
+
+W.cache=()=>{let now=0,ttl=10,h=0,r=0,c={},log=[],trip=''
+panel('Edge cache · simulated clock',row(btn('Request A','act(0)')+btn('Request B','act(1)')+btn('+5 s','act(2)')+btn('Purge A','act(3)'))+'<label>TTL <b id="ttl"></b> <input aria-label="TTL" type="range" min="0" max="30" value="10" oninput="act(4,+this.value)"></label><div id="stats"></div>'+sub('TTL applies to both entries. Each request advances 1 s.'))
+let fresh=x=>now-c[x]<ttl
+act=(i,v)=>{if(i>=2)trip='';if(i===4)ttl=v;if(i===2)now+=5;if(i===3)delete c.A
+if(i===0||i===1){let x='AB'[i];now++;r++;let hit=fresh(x);if(hit)h++;else c[x]=now;trip=hit?trace("Edge · "+x,"Viewer"):trace("Origin","Edge · "+x,"Viewer");log.push(x+(hit?' ✓':' ×'))}
+$('ttl').textContent=ttl+' s';$('stats').innerHTML=trip+mid('Clock '+now+' s  ·  '+(r?Math.round(h/r*100):0)+'% hits')+row(['A','B'].map(x=>box(x+' · '+(c[x]==null?'empty':(fresh(x)?'fresh':'expired')+' · age '+(now-c[x])+' s'),fresh(x)?'ok':'')).join(''))+box('Requests '+r+'   •   Hits '+h+'   •   Origin fetches '+(r-h))+sub(log.slice(-8).join('   ')||'✓ hit    × miss')};act(-1)}
+W.player=()=>{let b=4,est=8,stalls=0,n=0,bw=8,last='Ready · initial estimate 8 Mbps'
+panel('DASH · one click per segment','<label>Bandwidth <b id="bw"></b> Mbps <input aria-label="Bandwidth" type="range" min=".2" max="10" step=".2" value="8" oninput="act(+this.value)"></label><div id="stats"></div>'+btn('Download next 2 s segment','act(0)')+sub('Try 8 → 1 → 1 Mbps. Each download updates the estimate.'))
+act=v=>{if(v)bw=v;let pick=()=>Math.max(0,rates.filter(x=>x<=est*.8).length-1)
+let before=pick();if(!v){let p=pick(),d=2*rates[p]/bw,w=Math.max(0,d-b);if(w>1e-7)stalls++;b=Math.max(0,b-d)+2;est=bw;last='Piece '+(++n)+' · '+qualities[p]+' · '+d.toFixed(2)+' s download · '+w.toFixed(2)+' s wait'}
+$('bw').textContent=bw;$('stats').innerHTML='<div class="quality" style="--before:'+before+';--slot:'+pick()+'"></div>'+row(qualities.map((x,i)=>box(x+'<br>'+rates[i],i===pick()?'hl':'')).join(''))+mid('Next · '+qualities[pick()]+' at '+rates[pick()]+' Mbps')+box(last)+sub('Buffer '+b.toFixed(1)+' s   •   Stalls '+stalls)+'<progress max="'+Math.max(12,b)+'" value="'+b+'"></progress>'+sub('Buffer scale 0–'+Math.max(12,b).toFixed(1)+' s')};act(8)}
+W.build=()=>{let a=[2,0,3,1],names=['Encode versions','Publish to origin','Cache at CDN edge','Play on device'],drag
+act=(i,j)=>{if(j>=0&&j<4)a.splice(j,0,a.splice(i,1)[0]);let err=a.findIndex((x,y)=>x!==y)
+panel('Arrange the media path',a.map((x,y)=>'<div class="sort" draggable="true" data-i="'+y+'">'+(y+1)+'　⠿　'+names[x]+'<span>'+btn('↑','act('+y+','+(y-1)+')')+btn('↓','act('+y+','+(y+1)+')')+'</span></div>').join('')+btn('Check order','act(-1)')+(i===-1?box(err<0?'Correct! The player receives the prepared media.':'At position '+(err+1)+', use “'+names[err]+'”.',err<0?'ok':'hl'):''))
+document.querySelectorAll('.sort').forEach(el=>{el.ondragstart=e=>{drag=+el.dataset.i;e.dataTransfer.setData('text/plain',drag)};el.ondragover=e=>e.preventDefault();el.ondrop=e=>{e.preventDefault();if(drag!=null)act(drag,+el.dataset.i)}})};act()}
+W.quiz=()=>{let qs=cur<8?[
+['Which service can return an edge address?','Cache eviction','DNS','Video encoder',1,'DNS resolves the media name to an address before the player connects.'],
+['An empty cache receives A, A, B. All copies stay fresh. How many hits?','One','Two','Three',0,'The first A and B must be fetched. Only the second A is reused.'],
+['Which method prepares a copy before demand?','Pull','Push','Eviction',1,'Push places the file in advance. Pull waits for a request.']]:[
+['Where does the player find available rates?','DNS reply','MPD manifest','Cache TTL',1,'The MPD describes representations and how to locate their segments.'],
+['A download takes 4 s with 3 s buffered. How long is the stall?','1 s','3 s','4 s',0,'The buffer covers three seconds. Playback waits for the last second.'],
+['Lahore is busy. Who chooses a lower video rate in our model?','The DNS resolver','The player','The origin',1,'Routing may change the serving edge. The player selects a representation.']]
+let n=0,score=0
+act=i=>{if(i===4){n++;i=-1}let [q,...a]=qs[n],why=a.pop(),ans=a.pop();if(i===ans)score++
+panel('Question '+(n+1)+' / 3 · Score '+score+' / 3',mid(q)+a.map((x,j)=>i<0?btn(x,'act('+j+')'):box(x,j===ans?'ok':j===i?'bad':'')).join('')+(i<0?'':box((i===ans?'Correct. ':'Answer — '+a[ans]+'. ')+why)+(n<2?btn('Next question →','act(4)'):mid('Complete · '+score+' / 3'))))};act(-1)}
+function header(){
+
+$('kicker').textContent='Week 14 · Content Delivery Networks and DASH'
+$('dots').innerHTML=S.map((x,i)=>'<button class="'+(cur===i?'on':seen.has(i)?'seen':'')+'" title="'+x.t+'" onclick="go('+(i)+',1)">'+(i+1)+'</button>').join('')
+$('pos').textContent=(cur+1)+' / '+S.length
+}
+function fit(){const sc=Math.min(innerWidth/1300,innerHeight/780);$('frame').style.transform='scale('+sc+')';}
+addEventListener('resize',fit);fit();
+let widgetSlide=-1;
+function render(){ $('mText').innerHTML=S[cur].notes;
+ header();const s=S[cur],n=s.steps.length;
+
+ $('title').textContent=s.t;
+ $('stepLbl').textContent='STEP '+k+' OF '+n;
+ $('bars').innerHTML=s.steps.map((_,i)=>'<i class="'+(i<k?'on':'')+'"></i>').join('');
+ $('steps').innerHTML=s.steps.slice(0,k).map((t,i)=>'<div class="st '+(i===k-1?'cur':'')+(t.startsWith('💡')?' idea':'')+'"><span class="n">'+(i+1)+'</span><span>'+t+'</span></div>').join('');
+ const done=k>=n;
+ $('hint').className='lefthint'+(done?' done':'');
+ $('hint').innerHTML=done?'✓ Slide complete. Press <kbd>Space</kbd> for the next slide':'Press <kbd>Space</kbd> for the next step';
+ const nb=$('bNext');nb.textContent=done?'Next slide →':'Next step →';nb.classList.toggle('slide',done);
+ if(cur===S.length-1&&done){nb.textContent='Restart ↻';$('hint').textContent='End of Week 14 · Space to restart'}
+ if(s.widget){if(widgetSlide!==cur){$('right').innerHTML='';W[s.widget]($('right'));widgetSlide=cur;}if(W[s.widget].step)W[s.widget].step(k);}
+ else{widgetSlide=-1;const v=typeof s.vis==='function'?s.vis(k):s.vis[Math.min(k,s.vis.length)-1];$('right').innerHTML=v;}
+}
+function go(i,step){cur=Math.max(0,Math.min(S.length-1,i));k=step==='end'?S[cur].steps.length:step;seen.add(cur);stopAll();widgetSlide=-1;render();}
+function next(){if(k<S[cur].steps.length){k++;render();}else if(cur<S.length-1)go(cur+1,1);else go(0,1);}
+function back(){if(k>1){k--;render();}else if(cur>0)go(cur-1,'end');}
+$('bNext').onclick=next;$('bBack').onclick=back;
+$('bNotes').onclick=()=>$('modal').classList.add('on');$('mClose').onclick=()=>$('modal').classList.remove('on');
+$('modal').onclick=e=>{if(e.target.id==='modal')$('modal').classList.remove('on');};
+$('bFs').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('hint').textContent='Use the browser full-screen command.'}}
+addEventListener('keydown',e=>{
+if(e.ctrlKey||e.metaKey||e.altKey)return
+let x=e.key.toLowerCase()
+if(x==='n')return $('modal').classList.toggle('on')
+if(x==='escape')return $('modal').classList.remove('on')
+if(x==='f')return $('bFs').click()
+if($('modal').classList.contains('on'))return
+
+if(e.target.tagName==='INPUT'&&x.startsWith('arrow'))return
+if(x===' '||x==='arrowright'){e.preventDefault();next()}
+if(x==='arrowleft'){e.preventDefault();back()}
+})
+render()
+</script></body></html>
