@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CS426 Week 15 | Big Data and Course Review</title>
+<style>
+:root{color-scheme:dark;--bg:#080f24;--bg2:#030814;--panel:#0f1a33;--panel2:#13213f;--line:rgba(171,193,215,.18);
+ --ink:#eef6ff;--muted:#abc1d7;--teal:#45e3c2;--amber:#ffcc77;--pink:#ff8fa8;--purple:#b7a0ff;--blue:#7cc4ff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg2);color:var(--ink);font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;overflow:hidden}
+.stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+.frame{width:1280px;height:760px;flex:none;transform-origin:center;background:radial-gradient(ellipse at 80% 0%,#1a1640 0%,var(--bg) 55%);border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.top{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line)}
+.logo{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--purple),var(--teal));color:#081026;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:16px}
+.brand b{display:block;font-size:14px;letter-spacing:.06em;font-weight:800}
+.brand span{font-size:11.5px;color:var(--muted)}
+.dots{margin-left:auto;display:flex;gap:5px}
+.dots button{width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:10.5px;font-weight:700;cursor:pointer}
+.dots button.seen{color:var(--ink);border-color:rgba(171,193,215,.4)}
+.dots button.on{background:var(--purple);color:#14102b;border-color:var(--purple)}
+.tbtn{height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:13px;font-weight:700;cursor:pointer}
+.tbtn:hover{border-color:var(--purple)}
+.main{flex:1;display:flex;flex-direction:column;padding:14px 26px 10px;min-height:0}
+.kicker{font-size:12.5px;font-weight:800;letter-spacing:.12em;color:var(--purple);text-transform:uppercase}
+h1{font-size:36px;font-weight:900;margin:4px 0 12px;letter-spacing:-.01em}
+.cols{flex:1;display:grid;grid-template-columns:1fr 1.08fr;gap:16px;min-height:0}
+.pane{background:rgba(15,26,51,.75);border:1px solid var(--line);border-radius:14px;padding:16px;min-height:0;position:relative;overflow:hidden}
+.left{display:flex;flex-direction:column}
+.stephead{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--muted);margin-bottom:12px}
+.bars{display:flex;gap:4px}.bars i{width:22px;height:6px;border-radius:99px;background:rgba(171,193,215,.2)}.bars i.on{background:var(--purple)}
+.steps{display:flex;flex-direction:column;gap:9px}
+.st{display:flex;gap:12px;align-items:flex-start;background:rgba(19,33,63,.8);border:1px solid var(--line);border-radius:11px;padding:10px 12px;font-size:16.5px;line-height:1.42;animation:in .35s ease}
+.st .n{flex:none;width:24px;height:24px;border-radius:7px;background:rgba(69,227,194,.18);color:var(--teal);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.st.cur{background:rgba(255,204,119,.12);border-color:rgba(255,204,119,.55)}
+.st.cur .n{background:var(--amber);color:#2a1a00}
+.st.cur.idea{background:rgba(183,160,255,.14);border-color:rgba(183,160,255,.6)}
+.st.cur.idea .n{background:var(--purple);color:#14102b}
+.st b{color:#fff}
+.steps.many{gap:6px}.steps.many .st{font-size:15.5px;line-height:1.36;padding:7px 11px}
+.parts{margin-left:auto;display:flex;gap:6px}
+.parts+.dots{margin-left:8px}
+.pbtn{height:30px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--muted);font-weight:800;font-size:12.5px;cursor:pointer}
+.pbtn.on{background:var(--teal);border-color:var(--teal);color:#062a22}
+.modal .card{max-height:86vh;overflow:auto}
+.notes{font-size:15.5px;line-height:1.55;color:#dbe8f6}
+.notes h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);margin:14px 0 6px}
+.notes h3:first-child{margin-top:0}
+.notes ul{margin:0 0 4px 22px}
+.notes li{margin:3px 0}
+.notes b{color:#fff}
+.notes p{font-size:15.5px;margin:0}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.lefthint{margin-top:auto;font-size:13px;color:var(--muted);font-weight:600;padding-top:8px}
+.lefthint.done{color:var(--teal)}
+kbd{display:inline-block;border:1px solid rgba(171,193,215,.45);border-radius:6px;padding:1px 8px;font-family:inherit;font-size:12px;font-weight:800;color:var(--ink);background:var(--panel2);margin:0 3px}
+.right{display:flex;align-items:center;justify-content:center}
+.vis{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;animation:in .4s ease}
+.bottom{display:flex;align-items:center;gap:14px;padding:12px 26px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.bottom .pos{margin-left:auto;font-weight:700;color:var(--ink)}
+.navb{height:38px;padding:0 18px;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.navb.next{background:var(--purple);color:#14102b;border-color:var(--purple)}
+.navb.next.slide{background:var(--teal);border-color:var(--teal);color:#062a22}
+.big{font-size:46px;font-weight:900;line-height:1.15}
+.mid{font-size:26px;font-weight:800;line-height:1.3}
+.sub{font-size:17px;color:var(--muted);font-weight:600}
+.c-t{color:var(--teal)}.c-a{color:var(--amber)}.c-p{color:var(--purple)}.c-k{color:var(--pink)}.c-b{color:var(--blue)}
+.box{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:16px;font-weight:600;transition:all .3s}
+.box.hl{border-color:var(--amber);box-shadow:0 0 0 3px rgba(255,204,119,.18);background:rgba(255,204,119,.1)}
+.box.ok{border-color:var(--teal);background:rgba(69,227,194,.1)}
+.box.bad{border-color:var(--pink);background:rgba(255,143,168,.1)}
+.box.dim{opacity:.3}
+.row{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+.arr{color:var(--purple);font-size:24px;font-weight:900}
+.mono{font-family:Consolas,"Cascadia Code",monospace}
+.tbl{width:100%;border-collapse:collapse;font-size:15px;text-align:left}
+.tbl th{color:var(--purple);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;padding:7px 9px;border-bottom:1px solid var(--line)}
+.tbl td{padding:7px 9px;border-bottom:1px solid var(--line)}
+.tbl tr.hl td{background:rgba(255,204,119,.1)}
+.pill{display:inline-block;padding:5px 12px;border-radius:99px;border:1px solid var(--line);background:var(--panel2);font-size:14px;font-weight:700}
+.btn{height:34px;padding:0 13px;border-radius:10px;border:1px solid var(--purple);background:rgba(183,160,255,.15);color:var(--ink);font-weight:800;font-size:13.5px;cursor:pointer}
+.btn:hover{background:rgba(183,160,255,.3)}
+.btn.on{background:var(--purple);color:#14102b}
+.btn.t{border-color:var(--teal);background:rgba(69,227,194,.12)}
+.btn.k{border-color:var(--pink);background:rgba(255,143,168,.12)}
+select{height:34px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-weight:700;font-size:13.5px;padding:0 8px;font-family:inherit}
+.log{width:100%;background:#050b1a;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-family:Consolas,monospace;font-size:13px;text-align:left;line-height:1.5;height:92px;overflow:auto;color:#cfe3f5}
+.log .ok{color:var(--teal)}.log .bad{color:var(--pink)}.log .w{color:var(--amber)}
+.opt{width:100%;text-align:left;padding:12px 16px;border-radius:11px;border:1.5px solid var(--line);background:var(--panel2);color:var(--ink);font-size:16.5px;font-weight:600;cursor:pointer}
+.opt:hover{border-color:var(--purple)}
+.opt.right{border-color:var(--teal);background:rgba(69,227,194,.14)}
+.opt.wrong{border-color:var(--pink);background:rgba(255,143,168,.12)}
+.fb{min-height:24px;font-size:15.5px;font-weight:700}
+.pieces{display:flex;gap:3px}.pieces i{width:22px;height:18px;border-radius:4px;background:rgba(171,193,215,.15);border:1px solid var(--line);transition:background .3s}
+.pieces i.have{background:var(--teal);border-color:var(--teal)}.pieces i.new{background:var(--amber);border-color:var(--amber)}
+.peerrow{display:grid;grid-template-columns:120px 1fr 60px;gap:10px;align-items:center;width:100%;text-align:left;font-weight:700;font-size:14.5px}
+.peerrow.gone{opacity:.3}
+.modal{position:fixed;inset:0;background:rgba(3,8,20,.75);display:none;align-items:center;justify-content:center;z-index:50}
+.modal.on{display:flex}
+.modal .card{width:min(860px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 26px}
+.modal h2{font-size:20px;display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.modal h2 span{margin-left:auto;font-size:12px;color:var(--muted)}
+.modal p{font-size:16px;line-height:1.6;color:#dbe8f6}
+
+/* ---- Week 15: animated look ---- */
+[hidden]{display:none!important}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+input[type=range]{accent-color:var(--hue);height:26px;cursor:pointer}
+.frame{--hue:#b7a0ff;position:relative;isolation:isolate;overflow:clip}
+.pane{overflow:clip}
+.frame::before,.frame::after{content:"";position:absolute;width:760px;height:760px;border-radius:50%;z-index:-1;opacity:.2;background:radial-gradient(circle,var(--hue),transparent 65%);pointer-events:none}
+.frame::before{right:-260px;top:-380px;animation:drift 16s ease-in-out infinite alternate}
+.frame::after{left:-360px;bottom:-460px;animation:drift 21s ease-in-out infinite alternate-reverse}
+@keyframes drift{to{transform:translate(-90px,70px) scale(1.12)}}
+.prog{position:absolute;left:0;top:0;right:0;height:4px;background:rgba(171,193,215,.12);z-index:3}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--purple),var(--teal));transition:width .5s}
+.headrow{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.htile{flex:none;width:58px;height:58px;border-radius:17px;display:flex;align-items:center;justify-content:center;font-size:32px;border:2px solid var(--hue);background:var(--panel2);animation:bob 3.4s ease-in-out infinite}
+.htxt{min-width:0;flex:1}
+.kicker{color:var(--hue)}
+h1{margin:2px 0 0;font-size:33px;line-height:1.15;background:linear-gradient(92deg,#fff 35%,var(--hue));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tools{display:flex;gap:7px;flex:none}
+.tbtn:disabled{opacity:.35;cursor:default}
+.tbtn.live{background:var(--hue);color:#0b1226;border-color:var(--hue)}
+.cols{grid-template-columns:.7fr 1.2fr}
+.enter.headrow{animation:slideL .45s ease both}
+.enter .left{animation:slideL .5s ease both}
+.enter .rwrap{animation:zoomIn .5s ease both}
+@keyframes slideL{from{opacity:0;transform:translateX(-36px)}}
+@keyframes zoomIn{from{opacity:0;transform:scale(.94)}}
+@keyframes bob{50%{transform:translateY(-4px) rotate(-4deg)}}
+.rwrap{display:flex;flex-direction:column;gap:10px;padding:12px 16px;border-color:color-mix(in srgb,var(--hue) 45%,transparent)}
+.right{flex:1;min-height:0;width:100%}
+.scene{width:100%;height:100%;display:block;overflow:visible;font-family:Inter,"Segoe UI",Arial,"Segoe UI Emoji",sans-serif;user-select:none}
+.right .vis{animation:none}
+.cap{flex:none;display:flex;gap:12px;align-items:center;border-radius:14px;padding:9px 14px;background:color-mix(in srgb,var(--hue) 13%,var(--panel2));border:1px solid color-mix(in srgb,var(--hue) 50%,transparent);min-height:66px}
+.cap .bot{font-size:34px;animation:bob 2.4s ease-in-out infinite}
+.cap .say{font-size:17px;line-height:1.35;font-weight:600;animation:in .45s ease}
+.cap .say b{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--hue)}
+/* steps: the current one is large, old ones shrink */
+.st{transition:font-size .25s}
+.st.cur{font-size:18.5px;line-height:1.4;padding:13px 14px;border-width:1.5px;animation:popst .45s cubic-bezier(.2,1.4,.4,1)}
+.st.past{font-size:14.5px;line-height:1.35;padding:7px 11px;opacity:.78;animation:none}
+.steps.many .st.cur{font-size:18px;padding:11px 13px}
+.steps.many .st.past{font-size:14px;padding:5px 10px}
+.bars i.on{background:var(--hue)}
+@keyframes popst{from{opacity:0;transform:translateX(-22px) scale(.96)}}
+.navb.next{animation:nudge 2.6s ease-in-out infinite}
+@keyframes nudge{0%,80%,100%{transform:none}90%{transform:translateX(5px)}}
+/* scene motion */
+.pop{animation:pop .55s cubic-bezier(.2,1.5,.4,1) both;transform-box:fill-box;transform-origin:center}
+@keyframes pop{from{opacity:0;transform:scale(.3)}}
+.fade{animation:fadeup .5s ease both}
+@keyframes fadeup{from{opacity:0;transform:translateY(10px)}}
+.grow{animation:grow 1s cubic-bezier(.3,.7,.3,1) both;transform-box:fill-box;transform-origin:left center}
+@keyframes grow{from{transform:scaleX(0)}}
+.flow{animation:flow 1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-32}}
+.draw{stroke-dasharray:1;animation:drawl 2.6s ease both}
+@keyframes drawl{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.glow{animation:glow 1.6s ease-in-out infinite}
+@keyframes glow{50%{stroke-width:7;stroke-opacity:.55}}
+[class^="fx-"]{transform-box:fill-box;transform-origin:center}
+.fx-float{animation:fl 2.8s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-9px)}}
+.fx-shake{animation:sh .5s ease-in-out infinite}
+@keyframes sh{25%{transform:translateX(-4px) rotate(-1deg)}75%{transform:translateX(4px) rotate(1deg)}}
+.fx-pulse{animation:pu 1.6s ease-in-out infinite}
+@keyframes pu{50%{transform:scale(1.07)}}
+.fx-spin{animation:sp 3s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.fx-beat{animation:be 1s ease-in-out infinite}
+@keyframes be{0%,60%,100%{transform:scale(1)}20%{transform:scale(1.35)}}
+.cell{animation:cell 1.5s ease-in-out infinite}
+@keyframes cell{0%,100%{fill-opacity:.2}45%{fill-opacity:1}}
+.tapme{cursor:pointer;outline:none}
+.tapme:hover rect,.tapme:focus-visible rect{stroke-width:4.5}
+.tapme .dot{animation:glowdot 1.4s ease-in-out infinite}
+@keyframes glowdot{50%{opacity:.2}}
+.hit{animation:be .5s ease}
+.conf{position:absolute;width:10px;height:14px;border-radius:2px;z-index:40;pointer-events:none}
+.predbox{display:flex;flex-direction:column;gap:11px;align-items:center;width:94%;border:1.5px dashed var(--amber);border-radius:16px;padding:16px;background:rgba(255,204,119,.06)}
+.wig{animation:pu 1.4s ease-in-out infinite;height:42px;padding:0 20px;font-size:16px}
+.opt.right{animation:popst .4s ease}.opt.wrong{animation:sh .25s ease 2}
+.opt{transition:transform .15s,border-color .15s}.opt:hover{transform:translateY(-2px)}
+/* flip card */
+.flip{width:86%;height:240px;perspective:1100px;cursor:pointer;background:none;border:0;color:inherit;font-family:inherit}
+.flip>span{position:relative;display:block;width:100%;height:100%;transition:transform .6s cubic-bezier(.3,1.2,.4,1);transform-style:preserve-3d}
+.flip.on>span{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px 30px;border:2px solid var(--amber);background:linear-gradient(150deg,#1b2b52,#0f1a33);font-size:24px;font-weight:800;line-height:1.35}
+.face.bk{transform:rotateY(180deg);border-color:var(--teal);background:linear-gradient(150deg,#0f3b3c,#0f1a33)}
+.lane{position:relative;height:40px;border-radius:12px;background:rgba(171,193,215,.1);border:1px solid var(--line);width:100%}
+.lane span{position:absolute;left:4px;top:2px;font-size:26px;line-height:36px}
+.lane em{position:absolute;right:8px;top:0;line-height:38px;font-size:22px;font-style:normal}
+.lane b{position:absolute;left:50%;top:0;transform:translateX(-50%);line-height:38px;font-size:13.5px;color:var(--muted)}
+body.still *,body.still *::before,body.still *::after{animation:none!important;transition:none!important}
+</style>
+</head>
+<body>
+<div class="stage"><div class="frame" id="frame"><div class="prog"><i id="prog"></i></div>
+ <div class="top">
+  <div class="logo">CS</div>
+  <div class="brand"><b>CS-426 · PARALLEL &amp; DISTRIBUTED COMPUTING</b><span>Dr. Zakir Khan · Air University, Kamra</span></div>
+  <div class="parts" id="parts"></div><div class="dots" id="dots"></div>
+  <button class="tbtn" id="bNotes">☼ Notes</button>
+  <button class="tbtn" id="bFs" title="Full screen">⛶</button>
+ </div>
+ <div class="main">
+  <div class="headrow"><div class="htile" id="hic"></div><div class="htxt"><div class="kicker" id="kicker"></div><h1 id="title"></h1></div><div class="tools"><button class="tbtn" id="bPlay" title="Play the steps automatically (P)">▶ Auto play</button><button class="tbtn" id="bRead" title="Read each step aloud (R)">🔈 Read aloud</button><button class="tbtn" id="bRe" title="Play this animation again (A)">↻ Replay</button><button class="tbtn" id="bMo" title="Stop or start all motion (M)">⏸ Motion</button></div></div>
+  <div class="cols">
+   <div class="pane left"><div class="stephead"><span id="stepLbl"></span><span class="bars" id="bars"></span></div><div class="steps" id="steps"></div><div class="lefthint" id="hint"></div></div>
+   <div class="pane rwrap"><div class="right" id="right"></div><div class="cap" id="cap" aria-live="polite"></div></div>
+  </div>
+ </div>
+ <div class="bottom">
+  <span><kbd>Space</kbd> next · <kbd>←</kbd> back · <kbd>P</kbd> auto play · <kbd>R</kbd> read aloud · <kbd>A</kbd> replay · <kbd>N</kbd> notes · <kbd>1</kbd> <kbd>2</kbd> part</span>
+  <span class="pos" id="pos"></span>
+  <button class="navb" id="bBack">← Back</button>
+  <button class="navb next" id="bNext">Next step →</button>
+ </div>
+</div></div>
+<div class="modal" id="modal"><div class="card"><h2>Tutor notes <span id="mSlide"></span><button class="tbtn" id="mClose">✕ Close</button></h2><div id="mText" class="notes"></div></div></div>
+
+<script>
+/* ============ helpers ============ */
+const V=h=>'<div class="vis">'+h+'</div>';
+const T='#45e3c2',A='#ffcc77',P='#b7a0ff',K='#ff8fa8',B='#7cc4ff';
+/* tutor notes: {goal, say:[], ex, ask:[], exam} */
+const NT=o=>(o.goal?'<h3>🎯 Goal of this slide</h3><p>'+o.goal+'</p>':'')+(o.say?'<h3>🗣 What to explain</h3><ul>'+o.say.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'')+(o.ex?'<h3>🌍 Real-life example</h3><p>'+o.ex+'</p>':'')+(o.ask?'<h3>❓ Ask the class</h3><ul>'+o.ask.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'')+(o.exam?'<h3>📝 Exam tip</h3><p>'+o.exam+'</p>':'');
+
+/* ============ ANIMATED SCENES: small drawing kit ============
+   o.at = first step it appears · o.to = last step · o.hl = steps that highlight it
+   o.d = delay · o.fx = float|shake|pulse|spin|beat · o.tip = text shown when tapped · o.tap = action */
+let _k=1,_calm=false;const ST={};
+const INK='#eef6ff',MUT='#abc1d7';
+const shown=o=>!(_k<(o.at||1)||_k>(o.to||99));
+const popc=(o,c='pop')=>!_calm&&(o.at==null||o.at===_k)?' class="'+c+'" style="animation-delay:'+(o.d||0)+'s"':'';
+const esc=s=>String(s).replace(/"/g,'&quot;');
+const SV=(h,ht)=>'<svg class="scene" viewBox="0 0 680 '+(ht||390)+'" '+(ht?'style="flex:none;height:'+ht+'px"':'')+'>'+h+'</svg>';
+const pick=a=>a[_k-1]();
+/* picture card */
+function N(x,y,ic,lab,o={}){if(!shown(o))return'';lab=lab||'';
+ const w=o.w||Math.max(66,lab.length*7.8+22),h=o.h||(lab?78:62),c=o.c||B,hot=o.hl&&o.hl.includes(_k);
+ const act=(o.tip?' data-tip="'+esc(o.tip)+'"':'')+(o.tap?' data-tap="'+esc(o.tap)+'"':'');
+ return '<g transform="translate('+x+' '+y+')"><g'+popc(o)+'><g class="'+(o.fx?'fx-'+o.fx:'')+(act?' tapme':'')+'"'+act+(act?' tabindex="0" role="button" aria-label="'+esc(lab||'picture')+'"':'')+'>'+
+  (hot?'<rect x="'+-w/2+'" y="'+-h/2+'" width="'+w+'" height="'+h+'" rx="14" fill="#13213f"/>':'')+'<rect x="'+-w/2+'" y="'+-h/2+'" width="'+w+'" height="'+h+'" rx="14" fill="'+(hot?c+'33':'#13213f')+'" stroke="'+c+'" stroke-width="'+(hot?3.5:2)+'"'+(hot?' class="glow" style="color:'+c+'"':'')+(o.dash?' stroke-dasharray="6 5"':'')+'/>'+
+  '<text text-anchor="middle" y="'+(lab?4:11)+'" font-size="'+(o.fs||32)+'" fill="'+INK+'" font-weight="900">'+ic+'</text>'+
+  (lab?'<text text-anchor="middle" y="'+(h/2-11)+'" font-size="13.5" font-weight="800" fill="'+INK+'">'+lab+'</text>':'')+
+  (act?'<circle class="dot" cx="'+(w/2-8)+'" cy="'+(-h/2+8)+'" r="4.5" fill="'+A+'"/>':'')+'</g></g></g>';}
+/* free emoji or word */
+function E(x,y,t,o={}){if(!shown(o))return'';return '<g transform="translate('+x+' '+y+')"><g'+popc(o)+'><g class="'+(o.fx?'fx-'+o.fx:'')+'"><text text-anchor="middle" dy=".35em" font-size="'+(o.fs||34)+'" fill="'+(o.c||INK)+'" font-weight="900">'+t+'</text></g></g></g>';}
+const Tx=(x,y,t,o={})=>!shown(o)?'':'<g'+popc(o,'fade')+'><text x="'+x+'" y="'+y+'" text-anchor="'+(o.a||'middle')+'" font-size="'+(o.fs||16)+'" font-weight="'+(o.fw||800)+'" fill="'+(o.c||INK)+'"'+(o.mono?' font-family="Consolas,monospace"':'')+'>'+t+'</text></g>';
+/* word in a coloured pill */
+function Pl(x,y,t,c,o={}){if(!shown(o))return'';const w=o.w||String(t).length*8.6+20;return '<g transform="translate('+x+' '+y+')"><g'+popc(o)+'><rect x="'+-w/2+'" y="-14" width="'+w+'" height="28" rx="14" fill="'+c+'2e" stroke="'+c+'" stroke-width="1.8"/><text text-anchor="middle" y="5" font-size="'+(o.fs||14)+'" font-weight="800" fill="'+INK+'">'+t+'</text></g></g>';}
+/* line; flow = moving dashes */
+const Ln=(x1,y1,x2,y2,o={})=>!shown(o)?'':'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+(o.c||'#5f7799')+'" stroke-width="'+(o.w||2.5)+'" stroke-linecap="round"'+(o.flow?' class="flow" stroke-dasharray="7 9"':o.dash?' stroke-dasharray="5 6"':'')+'/>';
+/* things that travel: p=[x1,y1,x2,y2,...]; o.n copies */
+function Mv(p,t,o={}){if(!shown(o))return'';const n=o.n||1,dur=o.dur||2.4;let d='M'+p[0]+' '+p[1];for(let i=2;i<p.length;i+=2)d+=' L'+p[i]+' '+p[i+1];let s='';
+ const rep=o.once?'repeatCount="1" fill="freeze"':'repeatCount="indefinite"';
+ for(let i=0;i<n;i++){const b=((o.d||0)+.15+i*dur/n).toFixed(2)+'s';const w=String(t).length*8.2+16;
+  s+='<g opacity="0">'+(t==='•'?'<circle r="'+(o.r||7)+'" fill="'+(o.c||T)+'"/>':o.pill?'<rect x="'+-w/2+'" y="-13" width="'+w+'" height="26" rx="13" fill="#0b1730" stroke="'+(o.c||T)+'" stroke-width="2"/><text text-anchor="middle" y="5" font-size="13.5" font-weight="800" fill="'+INK+'">'+t+'</text>':'<text text-anchor="middle" dy=".35em" font-size="'+(o.fs||24)+'">'+t+'</text>')+
+  '<animateMotion path="'+d+'" dur="'+dur+'s" begin="'+b+'" '+rep+' calcMode="'+(p.length>4?'linear':'spline')+'"'+(p.length>4?'':' keyTimes="0;1" keySplines=".45 .05 .55 .95"')+'/><animate attributeName="opacity" values="0;1;1;'+(o.once?1:0)+'" keyTimes="0;.1;.88;1" dur="'+dur+'s" begin="'+b+'" '+rep+'/></g>';}
+ return s;}
+/* bar that grows */
+const Br=(x,y,w,h,c,o={})=>!shown(o)?'':'<g>'+(o.track?'<rect x="'+x+'" y="'+y+'" width="'+o.track+'" height="'+h+'" rx="'+Math.min(8,h/2)+'" fill="rgba(171,193,215,.13)"/>':'')+'<rect'+(!_calm&&(o.at==null||o.at===_k)?' class="grow" style="animation-duration:'+(o.dur||1)+'s;animation-delay:'+(o.d||0)+'s"':'')+' x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+Math.min(8,h/2)+'" fill="'+c+'"/></g>';
+/* row of cards revealed one per step; hidden ones show "?" */
+const strip=items=>{const n=items.length,g=680/n;return items.map((it,i)=>_k<i+1?'<g transform="translate('+(g*(i+.5))+' 52)" opacity=".45"><rect x="'+-(g/2-7)+'" y="-39" width="'+(g-14)+'" height="78" rx="14" fill="none" stroke="'+MUT+'" stroke-dasharray="6 6" stroke-width="1.5"/><text text-anchor="middle" y="9" font-size="26" font-weight="900" fill="'+MUT+'">?</text></g>':N(g*(i+.5),52,it[0],it[1],{at:i+1,hl:[i+1],w:g-14,c:it[2],tip:it[3]})).join('');};
+const PRED=(q,a)=>'<div class="predbox"><div class="kicker" style="color:var(--amber)">🤔 Predict first</div><div class="mid" style="font-size:22px">'+q+'</div><button class="btn on wig" onclick="this.nextElementSibling.hidden=false;party(this,18);this.remove()">✨ Reveal the answer</button><div hidden class="pop" style="font-size:19px;line-height:1.55">'+a+'</div></div>';
+/* confetti */
+function party(el,n=36){if(document.body.classList.contains('still'))return;const f=$('frame'),fr=f.getBoundingClientRect(),z=fr.width/1280,r=el.getBoundingClientRect();const x=(r.left+r.width/2-fr.left)/z,y=(r.top+r.height/2-fr.top)/z;
+ for(let i=0;i<n;i++){const c=document.createElement('i');c.className='conf';c.style.cssText='left:'+x+'px;top:'+y+'px;background:'+[T,A,P,K,B][i%5];f.appendChild(c);const a=Math.random()*6.28,d=60+Math.random()*190;
+  c.animate([{transform:'translate(0,0) rotate(0)',opacity:1},{transform:'translate('+Math.cos(a)*d+'px,'+(Math.sin(a)*d-70)+'px) rotate(300deg)',opacity:1,offset:.6},{transform:'translate('+Math.cos(a)*d*1.15+'px,'+(Math.sin(a)*d+130)+'px) rotate(600deg)',opacity:0}],{duration:1100+Math.random()*600,easing:'cubic-bezier(.2,.7,.4,1)'}).onfinish=()=>c.remove();setTimeout(()=>c.remove(),2200);}}
+/* actions for tappable pictures */
+const TAP={brk:i=>{ST.dead=ST.dead===+i?-1:+i;},hdfs:i=>{ST.dead=+i;}};
+
+/* ==================== PART 1 ==================== */
+const S1=[
+{t:'When one computer is not enough',
+ steps:['Week 14: a CDN <b>delivers</b> one video to millions of people.',
+  'Those people also <b>create</b> data: clicks, searches, messages, payments, photos.',
+  'Part 1: what <b>Big Data</b> is, and how many machines store and process it <b>together</b>.',
+  'Part 2: we join the <b>whole course</b> into one picture and get ready for the final exam.',
+  '💡 Question of the week: <b>"The data is too big for one computer. What do we do?"</b>'],
+ notes:NT({goal:'Connect Week 14 to Big Data and set the plan for the last week.',
+  say:['In Week 14 the problem was <b>delivery</b>: one file, many users.','This week the problem is reversed: <b>many users produce many records</b>, and we want answers from them.','Write the question of the week on the board. Return to it on the Part 1 check slide.'],
+  ex:'After a cricket final, a video platform has millions of small log records: who watched, from which city, at what quality.',
+  ask:['What data did your phone create today before this class?']})},
+
+{t:'What is Big Data?',
+ steps:['A class attendance sheet fits in <b>Excel</b>. That is ordinary data.',
+  'Now imagine every call record of a <b>national mobile network</b>, every day.',
+  'It does not fit on one disk, and one computer needs too long to read it.',
+  '<b>Big Data</b> = data so large, fast or varied that <b>ordinary tools on one machine cannot handle it well</b>.',
+  '💡 "Big" is not a fixed size. It means <b>too big for the usual way</b>.'],
+ notes:NT({goal:'Give a definition students can remember and defend.',
+  say:['There is <b>no official number</b> of terabytes. The limit moves as computers improve.','The test is practical: can <b>one machine with ordinary tools</b> store and process it in useful time?','<b>Scale up</b> = buy a bigger machine. <b>Scale out</b> = add more machines. Big Data systems scale out.'],
+  ex:'One photo is small. All photos uploaded to a social network in a day are Big Data.',
+  ask:['Is a 4 GB movie Big Data? (No. One laptop handles it easily.)'],
+  exam:'Definition: <b>data whose volume, velocity or variety exceeds what traditional tools on a single machine can process in useful time.</b>'})},
+
+{t:'Where does it come from?',
+ steps:['<b>People</b>: posts, photos, searches, online orders.',
+  '<b>Machines</b>: sensors, traffic cameras, GPS, smart electricity meters.',
+  '<b>Organisations</b>: bank payments, hospital records, university systems.',
+  'Shape matters too: <b>structured</b> (tables), <b>semi-structured</b> (JSON, logs), <b>unstructured</b> (video, text).',
+  '💡 Most sources never stop. New data arrives while we still process the old.'],
+ notes:NT({goal:'Show the main sources and the three shapes of data.',
+  say:['<b>Structured</b>: fixed columns, e.g. a student marks table.','<b>Semi-structured</b>: has labels but no fixed table, e.g. JSON and web logs.','<b>Unstructured</b>: no ready-made fields, e.g. video, voice, free text.','Real systems mix all three. That is the <b>variety</b> problem on the next slide.'],
+  ex:'A ride-hailing trip creates a payment row (structured), an app log (semi-structured) and a voice note to the driver (unstructured).',
+  ask:['Name one source on this campus for each shape.']})},
+
+{t:'The 5 Vs of Big Data',
+ steps:['<b>Volume</b>: how <b>much</b> data there is.',
+  '<b>Velocity</b>: how <b>fast</b> it arrives and must be used.',
+  '<b>Variety</b>: how many different <b>shapes</b> it has.',
+  '<b>Veracity</b>: how much we can <b>trust</b> it.',
+  '<b>Value</b>: what <b>useful answer</b> we get from it.',
+  '💡 The first three make it <b>hard</b>. The last two make it <b>worth doing</b>.'],
+ notes:NT({goal:'Teach the characteristics of Big Data with one question each.',
+  say:['The original model had <b>3 Vs</b>: volume, velocity, variety. <b>Veracity</b> and <b>value</b> were added later.','<b>Veracity</b> problems: missing values, duplicates, fake accounts, broken sensors.','<b>Value</b> matters most to an organisation. Storing data without a question to answer is only a cost.'],
+  ex:'Mobile payments: millions of rows (volume), each checked in seconds (velocity), rows plus app logs (variety), some entries wrong (veracity), and fraud caught (value).',
+  exam:'"Explain the 5 Vs with an example of each" is a common question. Write <b>one line of meaning and one example</b> per V.'})},
+
+{t:'Try it: which V is it?',
+ steps:['Read the situation on the right.',
+  'Pick the V that fits <b>best</b>.',
+  'Read the reason, then press <b>Next</b>.',
+  '💡 One system can show all 5 Vs. Look for the V that causes <b>this</b> problem.'],
+ widget:'game',game:{opts:['Volume','Velocity','Variety','Veracity','Value'],items:[
+  {q:'A traffic camera archive grows until 50 disks are full.',a:0,e:'The amount of data is the problem.'},
+  {q:'A bank must check each card payment before the shopkeeper hands over the goods.',a:1,e:'Data must be used within seconds of arriving.'},
+  {q:'A hospital has lab tables, X-ray images and doctors\' voice notes.',a:2,e:'Three different shapes of data.'},
+  {q:'A broken weather sensor reports 90 °C in Kamra.',a:3,e:'The data cannot be trusted.'},
+  {q:'A shop studies its sales and stops ordering items nobody buys.',a:4,e:'The data leads to a useful decision.'},
+  {q:'One user has registered five times with different spellings.',a:3,e:'Duplicates reduce data quality.'}]},
+ notes:NT({goal:'Let students apply the 5 Vs instead of memorising them.',
+  say:['Take a show of hands before you click an answer.','If students argue for a second V, that is good. Ask which one causes the <b>main</b> difficulty.','Press <b>Restart</b> to play again with another group.'],
+  ask:['Invent a new situation for "velocity".']})},
+
+{t:'Why not just one fast computer?',
+ steps:['Say one disk reads <b>200 MB per second</b>. We must read <b>10 TB</b>.',
+  '10 TB = 10,000,000 MB. Time = 10,000,000 ÷ 200 = <b>50,000 s</b>. That is almost <b>14 hours</b>.',
+  'Now split the data over <b>100 machines</b>. All of them read at the same time. How long now?',
+  'Real systems are slower than the ideal, because machines must also <b>coordinate</b>.',
+  '💡 <b>Divide the data, work in parallel</b>. This is data parallelism from Week 1.'],
+ notes:NT({goal:'Prove with simple arithmetic that parallel reading is necessary.',
+  say:['Work through the numbers on the board: 10 TB = 10 × 10<sup>6</sup> MB.','One disk: 10,000,000 ÷ 200 = <b>50,000 s ≈ 13.9 hours</b>.','100 disks in the ideal case: <b>500 s ≈ 8.3 minutes</b>.','200 MB/s is an example value for a hard disk. An SSD is faster, but the same idea applies.','The ideal ignores start-up, network and slow machines, as in <b>Week 7</b> (overhead).'],
+  ask:['Let students write their prediction before you press Reveal.'],
+  exam:'Numerical pattern: <b>time = data size ÷ (machines × speed of one machine)</b>. Convert units first.'})},
+
+{t:'Try it: how many machines?',
+ steps:['Keep <b>10 TB</b>. Move the slider to 100 machines, then press <b>Start race</b>.',
+  'Now go to <b>1,000</b> machines. Did it get 10 times faster than 100?',
+  'Find the number of machines with the <b>shortest total time</b>.',
+  'Change to <b>100 TB</b>. Do more machines help now?',
+  '💡 More machines help until <b>coordination</b> costs more than it saves.'],
+ widget:'scan',
+ notes:NT({goal:'Let students discover the limit of adding machines.',
+  say:['This is a <b>teaching model</b>: total time = reading time + 0.5 s of coordination per machine. Real clusters behave differently, but show the same shape.','For 10 TB the best point is about <b>316 machines</b> (about 5.3 minutes).','With 1,000 machines the total is about the same as with 100: roughly 9 minutes.','For 100 TB the best point moves to <b>1,000 machines</b> in this range. Bigger problems use more machines well.'],
+  ask:['Which Week 7 idea is this? (Parallel overhead and scalability.)']})},
+
+{t:'Step 1: store the data in blocks',
+ steps:['A big file is cut into <b>blocks</b>. Hadoop\'s file system (<b>HDFS</b>) uses <b>128 MB</b> by default.',
+  'Blocks are spread over many machines called <b>DataNodes</b>.',
+  'Each block is copied <b>3 times</b> on different machines.',
+  'One <b>NameNode</b> remembers where every block is.',
+  'If a machine fails, the lost copies are made again from the others.',
+  '💡 This is the <b>GFS design from Week 13</b>: master = NameNode, chunkserver = DataNode.'],
+ notes:NT({goal:'Explain distributed storage for Big Data by reusing GFS.',
+  say:['<b>HDFS</b> = Hadoop Distributed File System. It is an open-source design based on the GFS paper.','Large blocks mean <b>less metadata</b> and long, fast sequential reads.','The NameNode does <b>not</b> carry file data. Clients read from the DataNodes directly.','In the picture, D2 holds B1, B2 and B4. When it fails, each still has <b>two</b> live copies, and HDFS makes a third.'],
+  ask:['How many blocks does a 1 GB (1,024 MB) file have? (<b>8</b>.)','How much raw disk does it need with 3 copies? (<b>3 GB</b>.)'],
+  exam:'Be able to match GFS and HDFS terms, and to compute <b>number of blocks = ⌈file size ÷ block size⌉</b>.'})},
+
+{t:'Step 2: move the code to the data',
+ steps:['The usual way: copy the data to the program. For 10 TB, the <b>network</b> becomes the bottleneck.',
+  'The Big Data way: send the small <b>program</b> to the machines that already hold the blocks.',
+  'Each machine works on its <b>own local block</b>.',
+  'Only the <b>small results</b> travel over the network.',
+  '💡 This is <b>data locality</b>: "Moving the code is cheaper than moving the data."'],
+ notes:NT({goal:'Introduce data locality, the key idea of Big Data processing.',
+  say:['Compare sizes: a program is <b>kilobytes</b>, the data is <b>terabytes</b>.','The scheduler tries to run each task on a machine that <b>already has a copy</b> of its block. Three copies give it three choices.','This is the same lesson as the <b>memory hierarchy in Week 3</b>: keep the work close to the data.'],
+  ex:'To count books in 20 libraries, do not truck all the books to Kamra. Phone each librarian and add up the 20 numbers.',
+  exam:'Link the terms: <b>locality of reference</b> (cache, Week 3) and <b>data locality</b> (cluster, Week 15).'})},
+
+{t:'Step 3: MapReduce in three moves',
+ steps:['Task: count how often each <b>city</b> appears in a huge log.',
+  '<b>Map</b>: each machine reads its block and writes pairs, such as <span class="mono">(lahore, 1)</span>.',
+  '<b>Shuffle</b>: pairs with the <b>same key</b> are sent to the same machine.',
+  '<b>Reduce</b>: that machine adds the numbers for its key.',
+  'You write only <b>map</b> and <b>reduce</b>. The system handles splitting, moving and failures.',
+  '💡 <b>Map = work alone. Shuffle = group. Reduce = combine.</b>'],
+ notes:NT({goal:'Explain the MapReduce model with a tiny example.',
+  say:['<b>Map</b> runs on many machines at once with no communication. This is data parallelism.','<b>Shuffle</b> is the expensive part because it uses the <b>network</b>.','<b>Reduce</b> is the same idea as <b>MPI_Reduce</b> in Week 8 and reduction in Week 6, but for each key.','Source: Dean and Ghemawat, <b>"MapReduce: Simplified Data Processing on Large Clusters"</b>, OSDI 2004.'],
+  ex:'Counting election votes: each polling station counts alone (map), totals are grouped by candidate (shuffle), and each candidate\'s numbers are added (reduce).',
+  exam:'Practise showing the <b>output of every phase</b> for a small input. Marks are given for the pairs, not only for the final count.'})},
+
+{t:'Try it: run a word count',
+ steps:['Press <b>1 Map</b>. Three machines write one pair for each word.',
+  'Press <b>3 Shuffle</b>, then <b>4 Reduce</b>. Note how many pairs crossed the network.',
+  'Press <b>Reset</b>. This time press <b>2 Combine</b> after Map, then finish the job.',
+  'Compare the two network counts. The answer is the same.',
+  '💡 A <b>combiner</b> adds up locally first, so <b>less data</b> crosses the network.'],
+ widget:'wc',
+ notes:NT({goal:'Let students see every phase, and the effect of a combiner.',
+  say:['Without a combiner, <b>10 pairs</b> cross the network. With a combiner, <b>8 pairs</b> do.','The saving looks small here because each line is short. On a real block with millions of words it is very large.','A combiner is safe for <b>sums and counts</b>. It is not safe for a plain average, because the average of averages can be wrong.'],
+  ask:['Why does Machine 2 save nothing? (It has three different words.)'],
+  exam:'State the purpose of a combiner in one line: <b>local aggregation before the shuffle to reduce network traffic</b>.'})},
+
+{t:'What if a machine fails or is slow?',
+ steps:['With 1,000 machines, some failure during a long job is <b>normal</b>.',
+  'Workers send <b>heartbeats</b>. If one goes silent, its task <b>runs again</b> on another machine.',
+  'This is safe because the input block still has <b>other copies</b>.',
+  'A very slow machine is a <b>straggler</b>. It keeps everyone waiting.',
+  'Fix: start a <b>backup copy</b> of the slow task and use whichever finishes first.',
+  '💡 Do not try to stop every failure. <b>Expect it and repeat the work.</b>'],
+ notes:NT({goal:'Explain fault tolerance and stragglers.',
+  say:['Compare with Week 13: heartbeats detect failure in clustered file systems, in GFS and here.','Re-running is safe because a map task has <b>no side effects</b>: the same input gives the same output.','A <b>straggler</b> is alive but slow, perhaps because of a bad disk or a busy CPU.','Starting a backup is called <b>speculative execution</b>.'],
+  ex:'In a group project, one member is late with a page. Another member writes the same page, and you submit whichever is ready first.',
+  exam:'Know the difference: <b>failed worker → re-execution</b>; <b>slow worker → speculative (backup) execution</b>.'})},
+
+{t:'Batch, stream and Spark',
+ steps:['<b>Batch</b>: collect data first, process it later. Example: a monthly electricity bill.',
+  '<b>Stream</b>: process each record as it <b>arrives</b>. Example: a fraud alert.',
+  'Hadoop MapReduce writes results to <b>disk</b> between jobs. Repeated work becomes slow.',
+  '<b>Apache Spark</b> can keep working data in <b>memory</b>, so repeated steps run much faster.',
+  '💡 Ask first: <b>"How quickly do I need the answer?"</b>'],
+ notes:NT({goal:'Separate batch from stream, and explain why Spark became popular.',
+  say:['<b>Batch</b> gives high throughput and late answers. <b>Stream</b> gives early answers.','Iterative work, such as machine learning, reads the same data many times. Writing to disk every time is wasteful.','Spark keeps data in memory where it fits, and <b>rebuilds lost parts</b> by repeating the recorded steps (lineage).','Source: Zaharia et al., <b>"Resilient Distributed Datasets"</b>, NSDI 2012.','Spark also has a streaming module, so it can serve both needs.'],
+  ask:['Batch or stream: live traffic map? Semester results? (Stream. Batch.)']})},
+
+{t:'Benefits and challenges',
+ steps:['✔ <b>Better decisions</b>: health alerts, traffic planning, fraud detection.',
+  '✘ <b>Privacy and security</b>: the data is about real people.',
+  '✘ <b>Data quality</b>: wrong data gives wrong answers.',
+  '✘ <b>Skew</b>: one popular key can overload one machine.',
+  '✘ <b>Cost</b>: machines, electricity and skilled people.',
+  '💡 Collect only what you need, <b>protect it</b>, and check it before you trust the answer.'],
+ notes:NT({goal:'Give a balanced view: why Big Data is useful and what makes it difficult.',
+  say:['<b>Skew</b> is a load-balancing problem (Week 7). If most log lines say "lahore", the reducer for "lahore" does most of the work.','<b>Privacy</b>: removing names is often not enough. Location plus time can still identify a person.','<b>Quality</b>: remember veracity, one of the 5 Vs.'],
+  ex:'If a health survey records only city hospitals, its answer about villages will be wrong, however big the data is.',
+  ask:['Would you allow your phone location to be used for traffic planning? Under what conditions?'],
+  exam:'For "challenges of Big Data", write four: <b>storage and processing, quality, privacy and security, cost and skills</b>.'})},
+
+{t:'Part 1 check: Big Data',
+ steps:['Q1. A 1,024 MB file goes into HDFS with 128 MB blocks. How many blocks?',
+  'Q2. Why does the system send the program to the data?',
+  'Q3. Which phase brings equal keys together?',
+  'Q4. A worker is alive but very slow. What does the system do?',
+  '💡 Too big for one computer? <b>Split it, work near it, combine the results.</b>'],
+ widget:'quiz',doneText:'Next: Part 2, the whole course in one picture',quiz:[
+  {o:['3 blocks','8 blocks','24 blocks','128 blocks'],a:1,e:'1,024 ÷ 128 = 8 blocks. With 3 copies, 24 block copies are stored.'},
+  {o:['Programs run faster on hard disks','The code is small and the data is huge','The NameNode has no memory','It avoids making copies'],a:1,e:'Moving kilobytes of code is cheaper than moving terabytes.'},
+  {o:['Map','Combine','Shuffle','Heartbeat'],a:2,e:'Shuffle sends pairs with the same key to the same reducer.'},
+  {o:['Stops the whole job','Deletes its block','Starts a backup copy of the task','Waits forever'],a:2,e:'Speculative execution: the first copy to finish wins.'}],
+ notes:NT({goal:'Check Part 1 and answer the question of the week.',
+  say:['Let students vote before you click.','In Q1, point out the difference between <b>8 blocks</b> and <b>24 stored copies</b>.','Return to the question of the week. Answer: <b>split the data, process it where it lives, combine small results, and repeat what fails</b>.']})}
+];
+
+/* ==================== PART 2 ==================== */
+const S2=[
+{t:'The whole course in one picture',
+ steps:['<b>Weeks 1 to 4, Foundations</b>: threads, memory and cache, parallel architectures and models.',
+  '<b>Weeks 5 to 8, Parallel design</b>: PCAM, PRAM, sorting, speedup, OpenMP and MPI.',
+  '<b>Weeks 9 to 12, Platforms and services</b>: GPU, client-server, DNS, P2P and edge.',
+  '<b>Weeks 13 to 15, Data</b>: file systems, CDN and DASH, Big Data.',
+  '💡 One idea runs through all of it: <b>divide the work, coordinate it, and survive failure</b>.'],
+ notes:NT({goal:'Give students a map of the course before the detailed review.',
+  say:['The first half is about <b>one program running faster</b>.','The second half is about <b>many computers working as one service</b>.','Three questions repeat every week: <b>How do we divide? How do we coordinate? What if something fails?</b>'],
+  ask:['Which week was hardest for you? Note the answers and spend more time there.'],
+  exam:'The final exam covers the <b>complete course</b>. Use the four groups on this slide to plan revision.'})},
+
+{t:'OpenMP, MPI or GPU?',
+ steps:['Ask: do the workers <b>share one memory</b>? Yes, on one multi-core PC → <b>OpenMP</b>.',
+  'Is the memory <b>separate</b>, on many machines? → <b>MPI</b>, which sends messages.',
+  'Is it the <b>same simple operation</b> on huge arrays? → <b>GPU</b> with CUDA or OpenCL.',
+  'Large clusters often mix them: MPI <b>between</b> machines, OpenMP or GPU <b>inside</b> each one.',
+  '💡 First look at the <b>memory</b>, then at the <b>shape of the work</b>.'],
+ notes:NT({goal:'Give a clear decision rule for the three programming models.',
+  say:['<b>OpenMP</b> (Week 7): fork-join threads, shared variables, <span class="mono">#pragma omp parallel for</span>.','<b>MPI</b> (Week 8): processes with rank and size, send/receive, broadcast, scatter, gather, reduce.','<b>GPU</b> (Week 9): thousands of light threads. Data must be copied from <b>host</b> to <b>device</b> first.','A GPU is a poor choice for small data or code full of different branches.'],
+  ex:'One kitchen with four cooks sharing a table is OpenMP. Four kitchens phoning each other is MPI. A hall of 1,000 people each folding one box in the same way is a GPU.',
+  exam:'For "choose a model" questions, write the <b>choice, the memory reason and one drawback</b>.'})},
+
+{t:'Try it: pick the right tool',
+ steps:['Read the job on the right.',
+  'Think: <b>one memory or many</b>? Same operation or different ones?',
+  'Choose, read the reason, then press <b>Next</b>.',
+  '💡 Say your reason aloud <b>before</b> you click. The exam gives marks for the reason.'],
+ widget:'game',game:{opts:['OpenMP','MPI','GPU','MPI + GPU'],items:[
+  {q:'Speed up one loop in a C program on an 8-core laptop.',a:0,e:'Shared memory and one loop: a single OpenMP line can do it.'},
+  {q:'Simulate weather over Pakistan on 64 separate machines without GPUs.',a:1,e:'Memory is separate, so machines exchange border values by messages.'},
+  {q:'Brighten every pixel of a 100-megapixel image on one PC with a graphics card.',a:2,e:'The same small operation on millions of values.'},
+  {q:'Train a very large neural network on 16 servers, each with 4 graphics cards.',a:3,e:'GPUs do the maths inside a server; messages join the servers.'},
+  {q:'Add up two arrays of 50 numbers.',a:-1,all:'None is needed! The work is so small that starting threads costs more than it saves. A plain serial loop is best.',e:''}]},
+ notes:NT({goal:'Practise choosing a programming model with a reason.',
+  say:['The last item is a <b>trick question</b>. Any button shows the same lesson: parallel overhead can be larger than the work.','Ask for the <b>memory reason</b> each time, not only the name.'],
+  ask:['What would you change if the 8-core laptop became 8 laptops? (Shared memory is gone, so MPI.)']})},
+
+{t:'Design steps: PCAM',
+ steps:['<b>Partition</b>: break the problem into small tasks.',
+  '<b>Communicate</b>: find which tasks need data from others.',
+  '<b>Agglomerate</b>: group small tasks to reduce messages.',
+  '<b>Map</b>: give the groups to processors, with equal load.',
+  'Example: adding 16 numbers with 4 processors takes 3 additions each, then 2 combining steps.',
+  '💡 PCAM = <b>cut, connect, group, assign</b>.'],
+ notes:NT({goal:'Review Foster\'s PCAM method (Week 5) with a reduction (Week 6).',
+  say:['<b>Domain decomposition</b> splits the data. <b>Functional decomposition</b> splits the operations.','Serial sum of 16 numbers: <b>15 additions</b>.','Parallel with 4 processors: 3 local additions + log<sub>2</sub>4 = 2 combining steps = <b>5 steps</b> if we ignore message time.','Speedup in this ideal count: 15 ÷ 5 = <b>3</b>, not 4.'],
+  ask:['Why is the speedup 3 and not 4? (During combining, some processors have nothing to do.)'],
+  exam:'In a PCAM question, write one heading per letter and apply it to the <b>given problem</b>. A definition alone does not earn full marks.'})},
+
+{t:'Speedup, efficiency and Amdahl',
+ steps:['<b>Speedup</b> S = serial time ÷ parallel time.',
+  '<b>Efficiency</b> E = S ÷ number of processors.',
+  '<b>Amdahl\'s Law</b>: S = 1 ÷ ((1 − f) + f ÷ p), where f is the parallel part.',
+  'Example: f = 0.9 and p = 8. Predict S before you reveal it.',
+  'With endless processors: S = 1 ÷ (1 − 0.9) = <b>10</b>. It never goes above 10.',
+  '💡 The <b>serial part</b> sets the limit, however many processors you buy.'],
+ notes:NT({goal:'Revise the three formulas that most often appear in numerical questions.',
+  say:['Work slowly through the example: 0.9 ÷ 8 = 0.1125; add 0.1 to get 0.2125; 1 ÷ 0.2125 = <b>4.71</b>.','Efficiency: 4.71 ÷ 8 = 0.588, about <b>59%</b>.','Amdahl assumes a <b>fixed problem size</b> and no communication cost, so real speedup is usually lower.'],
+  ask:['If f = 0.75 and p = 4, what is S? (1 ÷ (0.25 + 0.1875) = <b>2.29</b>.)'],
+  exam:'Write the <b>formula, the substitution and the answer</b> on three separate lines. Speedup has no unit.'})},
+
+{t:'Try it: Amdahl\'s Law',
+ steps:['Set the parallel part to <b>90%</b>. Increase the processors. Where does the curve become flat?',
+  'Set it to <b>99%</b>. How much higher does the curve go?',
+  'Find a setting where efficiency drops <b>below 50%</b>.',
+  'Which helps more at 64 processors: doubling the processors, or moving from 90% to 95%?',
+  '💡 Often it is better to <b>shrink the serial part</b> than to buy more processors.'],
+ widget:'amdahl',
+ notes:NT({goal:'Build a feeling for Amdahl\'s Law with a live curve.',
+  say:['At 90% and 64 processors, S = <b>8.77</b>.','Doubling to 128 processors gives only <b>9.34</b>.','Moving to 95% with 64 processors gives <b>15.42</b>. That is the better choice.','At 90%, efficiency falls below 50% between 8 and 16 processors.'],
+  ask:['Who in real life is the "serial part"? (For example, one cashier for ten cooks.)']})},
+
+{t:'What slows parallel programs down?',
+ steps:['<b>Memory</b>: cache is fast, RAM is slow, the network is slowest. Keep data <b>close</b>.',
+  '<b>Cache coherence</b>: when one core writes, other cores must drop their old copy.',
+  '<b>Communication</b>: one large message is usually cheaper than many small ones.',
+  '<b>Load imbalance</b>: everyone waits for the slowest worker.',
+  '<b>Synchronisation</b>: locks prevent race conditions, but they cause waiting.',
+  '💡 A good design <b>moves little, waits little and shares fairly</b>.'],
+ notes:NT({goal:'Join the performance lessons of Weeks 2, 3, 5 and 7.',
+  say:['<b>Locality</b> (Week 3): temporal = use it again soon; spatial = use its neighbours soon.','<b>Coherence</b> (Week 3): two cores that keep writing the same cache line make each other slow.','<b>Agglomeration</b> (Week 5) reduces the number of messages.','<b>Race condition</b> (Week 2): the result depends on timing. A lock or a reduction fixes it.'],
+  ex:'Going to the shop once for ten items is one large message. Going ten times for one item each is ten small messages.',
+  exam:'If asked "Why is the measured speedup less than the ideal?", choose three points from this slide and explain each in one sentence.'})},
+
+{t:'Which system architecture?',
+ steps:['<b>Client-server</b>: simple to control, but the server can overload or fail.',
+  '<b>Three-tier</b>: presentation, application and data are separate, so each can grow alone.',
+  '<b>P2P</b>: every member helps, but it is harder to search and control.',
+  '<b>Hybrid</b>: a server coordinates while peers or edges do the heavy work.',
+  '💡 Match the architecture to the need: <b>control, growth or survival</b>.'],
+ notes:NT({goal:'Review the distributed architectures of Weeks 10 and 12.',
+  say:['<b>Single point of failure</b>: one part whose failure stops everything. Fix it with replicas and a load balancer.','<b>Structured P2P</b> (Chord): about log<sub>2</sub>N hops. <b>Unstructured P2P</b>: flooding with a TTL.','A CDN still uses client-server connections at each edge. The <b>placement</b> of servers is what is distributed.'],
+  ask:['Which architecture suits the university\'s fee system? Why? (Three-tier: control, security, a separate database.)'],
+  exam:'For "design an architecture" questions: draw it, label the tiers, then give <b>one benefit, one limitation and one fix</b>.'})},
+
+{t:'Finding things: DNS and DHT',
+ steps:['<b>DNS</b> turns a name into an address, using a <b>tree</b> of servers.',
+  'Order: resolver → root → <span class="mono">.pk</span> → <span class="mono">edu.pk</span> → the site\'s own name server.',
+  '<b>Caching with a TTL</b> avoids repeating the full search.',
+  'A <b>DHT</b> such as Chord turns a <b>key</b> into a peer. There is no central server.',
+  '💡 Both answer one question: <b>"Where is it?"</b>'],
+ notes:NT({goal:'Review naming (Week 11) and structured P2P lookup (Week 12).',
+  say:['<b>Recursive query</b>: "find the full answer for me". <b>Iterative query</b>: "tell me whom to ask next".','A long TTL means fewer queries but slower change. A short TTL is the opposite.','In Chord, a key is stored at its <b>successor</b>: the first peer clockwise at or after the key.'],
+  ask:['For 1,024 peers, about how many Chord hops? (log<sub>2</sub>1024 = <b>10</b>.)'],
+  exam:'Draw the DNS steps with <b>numbered arrows</b>. Mark which arrows are recursive and which are iterative.'})},
+
+{t:'Storing and delivering data',
+ steps:['<b>NFS</b>: one file server for a department. Simple.',
+  '<b>Clustered FS</b>: several servers share one disk system, with <b>locks</b>.',
+  '<b>GFS / HDFS</b>: huge files in blocks on many cheap machines, 3 copies.',
+  '<b>CDN</b>: copies of popular content near the users.',
+  '<b>DASH</b>: the player picks the video quality for each segment.',
+  '💡 The first three <b>store</b> data. The last two <b>deliver</b> it.'],
+ notes:NT({goal:'Review Weeks 13 and 14 in one table.',
+  say:['NFS client caching can show <b>stale data for a few seconds</b>.','Clustered file systems recover in this order: <b>heartbeat lost → fence → replay journal → free locks</b>.','GFS and HDFS keep the master <b>out of the data path</b>.','In a CDN, the network chooses the <b>edge</b>. In DASH, the player chooses the <b>quality</b>.'],
+  ask:['Which one would you use for 40 lab PCs? For 500 TB of logs? For a live match?'],
+  exam:'Match the <b>need</b> to the <b>system</b>, then name its <b>key idea</b>. Use the three columns on this slide.'})},
+
+{t:'One click, the whole course',
+ steps:['A student opens the <b>national exam result portal</b>. <b>DNS</b> finds a nearby server.',
+  'The <b>CDN edge</b> sends the page, pictures and scripts from its cache.',
+  'A <b>load balancer</b> picks one of many application servers. Each uses <b>threads</b>.',
+  'The marks come from a <b>database with replicas</b>.',
+  'At night, <b>MapReduce or Spark</b> computes city-wise statistics from all the records.',
+  '💡 One click uses ideas from almost <b>every week</b> of this course.'],
+ notes:NT({goal:'Trace one request through the full system to integrate the course.',
+  say:['This is an <b>example design</b> for class, not a description of a real government system.','Point to each box and ask which week it came from.','Personal results should <b>not</b> be cached at a public edge. The edge serves only the shared parts: page layout, pictures and scripts.','The nightly job is <b>batch</b>, so it does not slow down the students during the day.'],
+  ask:['What happens on result day if there is no CDN and only one server?'],
+  exam:'An integrated question often gives a story like this one. Underline each <b>need</b>, then name one technique for it.'})},
+
+{t:'Try it: design result day',
+ steps:['Six needs are listed on the right. Choose <b>one technique</b> for each.',
+  'Each technique is used <b>once</b>.',
+  'Press <b>Check my design</b>. Read the reason beside each answer.',
+  'Fix the wrong ones and check again, until you reach <b>6 / 6</b>.',
+  '💡 Good design = the right tool for each need, <b>with a reason</b>.'],
+ widget:'design',
+ notes:NT({goal:'Apply techniques from the whole course to one design problem.',
+  say:['Run it as a group activity: each row of seats takes one need and defends its choice.','The needs match these answers: nearby server → <b>DNS</b>; page files → <b>CDN</b>; no overload → <b>load balancer</b>; database that keeps running → <b>clustered FS</b>; old scanned sheets → <b>HDFS</b>; statistics → <b>MapReduce / Spark</b>.'],
+  ask:['What would you add for security?']})},
+
+{t:'Try it: revision cards',
+ steps:['Read the question on the card. Answer it <b>aloud</b> before you flip it.',
+  'Press <b>Flip</b> and compare your answer.',
+  'Press <b>I knew it</b> to remove the card, or <b>Again</b> to see it later.',
+  'Finish when <b>no cards are left</b>. Repeat tomorrow.',
+  '💡 Recalling an answer teaches you more than reading it again.'],
+ widget:'cards',
+ notes:NT({goal:'Give students a self-study tool for the final exam.',
+  say:['There are <b>16 cards</b>, and each one shows its week.','In class, ask one student to answer before you flip.','At home, students can use the same file <b>offline</b>.','A card marked <b>Again</b> goes to the back of the pile.']})},
+
+{t:'Final check: mixed questions',
+ steps:['Q1. A program is 80% parallel. What is its highest possible speedup?',
+  'Q2. Two threads update the same total without a lock. What can happen?',
+  'Q3. In MPI, which operation gives each process a <b>different part</b> of an array?',
+  'Q4. A CDN edge has a fresh copy of the picture. What happens on a request?',
+  'Q5. Why does GFS keep file data away from the master?',
+  '💡 Missed one? Go back to that week\'s slides on the portal.'],
+ widget:'quiz',doneText:'You are ready to revise for the final exam',quiz:[
+  {o:['2','4','5','80'],a:2,e:'1 ÷ (1 − 0.8) = 5.'},
+  {o:['Nothing: threads take turns by themselves','A race condition gives a wrong total','The cache is switched off','The program becomes MPI'],a:1,e:'Updates can be lost. Use a lock or a reduction.'},
+  {o:['Broadcast','Scatter','Gather','Reduce'],a:1,e:'Scatter splits the array. Broadcast sends the same data to all.'},
+  {o:['The origin sends it again','The edge sends it directly: a cache hit','DNS deletes the name','The player lowers the quality'],a:1,e:'A fresh copy is a hit, so the origin does no work.'},
+  {o:['So the master does not become a bottleneck','Because the master has no network','To avoid making replicas','So that chunks can be smaller'],a:0,e:'The master handles metadata only; data flows from the chunkservers.'}],
+ notes:NT({goal:'Test one idea from each part of the course.',
+  say:['Q1 covers Week 7, Q2 Week 2, Q3 Week 8, Q4 Week 14 and Q5 Week 13.','For each wrong answer, ask the class to explain <b>why</b> it is wrong.'],
+  exam:'In Q1, the limit uses only the serial part: <b>1 ÷ (1 − f)</b>.'})},
+
+{t:'Course summary and final exam plan',
+ steps:['<b>Divide</b>: threads, processes, PCAM, blocks and map tasks.',
+  '<b>Coordinate</b>: locks, messages, DNS, a master, the shuffle.',
+  '<b>Survive</b>: replicas, heartbeats, retries and backup tasks.',
+  'Revise in this order: formulas → diagrams → comparison tables → case studies.',
+  '💡 📌 <b>Final exam</b>: complete course, 45%. No quiz or assignment this week. <b>Good luck!</b>'],
+ notes:NT({goal:'Close the course with three words and a revision plan.',
+  say:['Ask the class for one example each of <b>divide</b>, <b>coordinate</b> and <b>survive</b>.','The portal lists <b>no assessment in Week 15</b>. The final exam follows Week 15 and carries <b>45%</b>.','Announce the exam date, time and room here once they are confirmed.','Ask students to bring their questions from the revision cards.'],
+  exam:'Suggested practice: two Amdahl problems, one PCAM design, one DNS diagram, one word count, one GFS read, and one architecture case study.'})}
+];
+
+/* ==================== PART 1: animated scenes ==================== */
+const X=(S,i,o)=>Object.assign(S[i-1],o);
+
+X(S1,1,{ic:'🌊',hue:B,cap:['Think of a shop with branches in every city. Buyers get the item from the branch near them.','Now turn the arrows around. Every tap on a phone sends a small record back.','One machine cannot hold it all, so many machines take a share each.','After Big Data we walk back through the whole course, one stop at a time.','One tired computer, one giant pile of data. Keep this picture in mind!'],
+ vis:()=>SV(pick([
+ ()=>[80,195,310].map(y=>Ln(130,195,300,y,{flow:1})+Ln(350,y,560,y,{flow:1})+Mv([130,195,320,y,560,y],'🎬',{dur:3,n:2})).join('')+N(85,195,'🏢','Origin',{hl:[1],c:A,tip:'The origin keeps the master copy of the video.'})+[80,195,310].map((y,i)=>N(325,y,'🌐','Edge',{d:.2+i*.1,c:T,tip:'An edge server keeps a copy close to the viewers.'})+N(600,y,'📱','Viewers',{d:.5+i*.1})).join(''),
+ ()=>['👆','🔍','💬','💳','📷'].map((e,i)=>{const y=45+i*75;return Ln(110,y,470,195,{flow:1})+Mv([110,y,520,195],e,{dur:2.2,n:2,d:i*.25})+N(70,y,e,'',{d:i*.08,w:64,h:58,tip:['A tap or click','A search','A chat message','A payment','A photo'][i]+' becomes one more record to store.'});}).join('')+N(560,195,'🗃','Data grows',{w:150,h:130,fs:60,c:A,hl:[2],fx:'pulse'}),
+ ()=>Array.from({length:6},(_,i)=>{const a=i/6*6.283-1.57,x=340+Math.cos(a)*245,y=195+Math.sin(a)*145;return Ln(340,195,x,y,{flow:1})+Mv([340,195,x,y],'📦',{dur:2,d:i*.15})+N(x,y,'🖥','Machine '+(i+1),{d:i*.1,c:T,tip:'Each machine stores and processes only its own share.'});}).join('')+N(340,195,'🗃','Big Data',{w:110,h:92,fs:40,c:A,hl:[3]}),
+ ()=>{const p=[60,300,200,110,340,280,480,110,620,250];return '<polyline points="'+p.join(' ')+'" fill="none" stroke="'+P+'" stroke-width="5" stroke-linejoin="round" class="flow" stroke-dasharray="10 10"/>'+[['🧵','Threads'],['📐','Design'],['🎮','GPU'],['🌐','Networks'],['🗃','Big Data']].map((s,i)=>N(p[i*2],p[i*2+1],s[0],s[1],{d:i*.2,c:[B,T,A,K,P][i]})).join('')+Mv(p.map((v,i)=>i%2?v-58:v),'🎓',{dur:6,fs:38});},
+ ()=>N(340,285,'🖥','One computer',{w:150,h:110,fs:46,c:K,fx:'shake'})+E(440,240,'😰',{fs:40,d:.6,fx:'float'})+['📦','🎥','📊','📷','💳','📦','📞'].map((e,i)=>E(190+i*50,185-(i%3)*42,e,{fs:44,d:.1*i})).join('')+Tx(340,40,'Too big for one. What do we do?',{fs:24,c:A,d:.9})]))});
+
+X(S1,2,{ic:'🗃',hue:P,cap:['60 names, one file, one laptop. Easy!','Millions of phones, all day, every day. The file never stops growing.','Two problems at once: no space left, and reading it all takes hours.','Like trying to drink from a fire hose with a teacup.','Do not buy one giant computer. Join many normal ones.'],
+ vis:()=>SV(pick([
+ ()=>Ln(250,195,430,195,{flow:1})+Mv([230,195,450,195],'📄',{dur:2.4,fs:34})+N(170,195,'📄','60 rows',{w:130,h:110,fs:48})+N(510,195,'💻','One laptop',{w:140,h:110,fs:48,c:T,hl:[1]})+E(610,130,'😊',{fs:44,d:.6,fx:'float'}),
+ ()=>[0,1,2,3,4,5].map(i=>{const y=35+i*64;return Mv([80,y,330,195,540,195],'📞',{dur:2,n:2,d:i*.2})+N(60,y,'📱','',{w:54,h:54,fs:26,d:i*.06});}).join('')+N(330,195,'📡','Tower',{w:100,h:100,fs:44,c:P,tip:'The tower passes every call and message on, and a record is kept.'})+N(560,195,'🗃','Call records',{w:140,h:120,fs:54,c:A,fx:'pulse',tip:'One row per call: who, when, where, how long.'}),
+ ()=>Tx(170,40,'Problem 1: space',{c:K,fs:20})+'<rect x="110" y="70" width="120" height="240" rx="16" fill="#13213f" stroke="'+K+'" stroke-width="3"/><g transform="rotate(-90 120 300)">'+Br(120,300,220,100,K,{dur:1.8})+'</g>'+Tx(170,345,'Disk 100% full',{d:1.4})+E(170,190,'🖴',{fs:46})+Tx(490,40,'Problem 2: time',{c:A,fs:20})+Br(350,180,80,26,A,{track:280,dur:2.5})+Mv([360,150,440,150],'🐢',{dur:5,fs:36})+Tx(490,250,'Reading… hours left',{d:.8}),
+ ()=>N(340,200,'🗃','BIG DATA',{w:170,h:130,fs:56,c:P,hl:[4],fx:'pulse'})+[[110,90,'🐘','Too large',K],[570,90,'⚡','Too fast',A],[340,345,'🎨','Too varied',T]].map((q,i)=>Ln(q[0],q[1],340,200,{flow:1,c:q[4]})+N(q[0],q[1],q[2],q[3],{d:.3+i*.3,c:q[4],w:120,tip:['Terabytes or petabytes: one disk is not enough.','New records arrive every second.','Tables, text, pictures, sound and video together.'][i]})).join('')+N(340,200,'🗃','BIG DATA',{w:170,h:130,fs:56,c:P,hl:[4]}),
+ ()=>Tx(150,40,'The usual way',{c:K,fs:20})+E(150,200,'🖥',{fs:120})+Tx(150,320,'One bigger PC: scale UP',{fs:15,d:.4})+Ln(300,60,300,340,{dash:1})+Tx(490,40,'The Big Data way',{c:T,fs:20})+Array.from({length:12},(_,i)=>E(365+(i%4)*84,110+Math.floor(i/4)*70,'🖥',{fs:44,d:.4+i*.12})).join('')+Tx(490,320,'Many normal PCs: scale OUT',{fs:15,d:1.4})]))});
+
+X(S1,3,{ic:'🚰',hue:T,cap:['You and your friends make data all day, often without noticing.','A machine never sleeps, so a sensor can send data all night too.','Every bill, test and exam leaves a record.','A table is a tidy cupboard. A video is a messy room: harder to search.','It is a river, not a bucket. It keeps flowing while we work.'],
+ vis:()=>_k===4?SV([['📋','Structured','Rows and columns','✔ Easy to search',T,'Example: a marks table.'],['🏷','Semi-structured','{"city":"Kamra"}','~ Partly easy',A,'Example: JSON files and web logs. They have labels, but no fixed table.'],['🎥','Unstructured','Video, voice, text','✘ Hard to search',K,'Example: CCTV video. There are no ready-made fields.']].map((q,i)=>N(118+i*222,150,q[0],q[1],{w:196,h:170,fs:64,c:q[4],d:i*.35,tip:q[5]})+Tx(118+i*222,270,q[2],{c:MUT,d:i*.35+.2,mono:i===1,fs:15})+Pl(118+i*222,315,q[3],q[4],{d:i*.35+.4})).join('')):
+ SV([['👥','People',70,['📷','💬','🛒'],B,'Posts, photos, searches and online orders.'],['📡','Machines',195,['📍','🌡','🚗'],A,'GPS, sensors, traffic cameras and smart meters.'],['🏦','Organisations',320,['💳','🏥','🎓'],K,'Bank payments, hospital records and university systems.']].map((q,i)=>Ln(165,q[2],480,195,{flow:1,c:q[4],at:i+1})+q[3].map((e,j)=>Mv([150,q[2],510,195],e,{at:i+1,dur:_k===5?1.6:2.7,d:j*(_k===5?.53:.9)})).join('')+N(90,q[2],q[0],q[1],{at:i+1,hl:[i+1],c:q[4],w:136,h:88,tip:q[5]})).join('')+N(570,195,'🗃','Data store',{at:1,w:150,h:140,fs:62,c:T,hl:[5],fx:_k===5?'pulse':''})+Tx(570,310,'It never stops!',{at:5,c:A,fs:20}))});
+
+X(S1,4,{ic:'🖐',hue:A,cap:['Volume is the size of the pile.','Velocity is the speed of the river.','Variety is the mix of shapes in the basket.','Veracity asks: is it true? One broken sensor can fool us.','Value is the treasure. Without it, we only pay for storage.','Three Vs give trouble. Two Vs decide if it is worth it.'],
+ vis:()=>SV(strip([['📦','Volume',B],['⚡','Velocity',A],['🎨','Variety',P],['🔎','Veracity',K],['💎','Value',T]].map((q,i)=>[...q,['How much data is there?','How fast does it arrive?','How many different shapes?','Can we trust it?','What useful answer do we get?'][i]]))+pick([
+ ()=>Array.from({length:15},(_,i)=>{const r=i<7?0:i<12?1:2,c=[i,i-7,i-12][r];return E(160+c*60+r*(r===1?60:60),350-r*58,'📦',{fs:50,d:i*.09});}).join(''),
+ ()=>[150,205,260,315].map((y,i)=>Ln(40,y+10,640,y+10,{flow:1,c:A})+Mv([20,y,660,y],['💳','📍','📞','💬'][i],{dur:1+i*.15,n:3,fs:30})).join('')+Tx(340,365,'Thousands of records every second',{c:A,fs:19}),
+ ()=>['📊','🖼','🎵','📝','🎥','📍'].map((e,i)=>E(90+i*100,200+(i%2)*60,e,{fs:58,d:i*.12,fx:'float'})).join('')+Tx(340,355,'Table · picture · sound · text · video · place',{c:MUT}),
+ ()=>[['21 °C',T,'✔'],['22 °C',T,'✔'],['90 °C',K,'✘'],['21 °C',T,'✔']].map((q,i)=>N(110+i*154,220,'🌡',q[0],{w:124,h:110,fs:44,c:q[1],d:i*.15,fx:i===2?'shake':''})+E(110+i*154,310,q[2],{fs:34,c:q[1],d:.7+i*.15})).join('')+Tx(340,365,'Which sensor is lying?',{c:K,fs:19,d:1.2}),
+ ()=>Mv([130,230,340,230],'📦',{dur:2,n:2})+Mv([340,230,560,230],'💡',{dur:2,n:2,d:.8})+N(110,230,'🗃','Raw data',{w:120,h:110,fs:46})+N(340,230,'🔬','Study it',{w:120,h:110,fs:46,c:P,fx:'pulse'})+N(570,230,'💎','Good decision',{w:140,h:110,fs:46,c:T,hl:[5]}),
+ ()=>'<path d="M20 110V130H390V110" fill="none" stroke="'+K+'" stroke-width="3"/><path d="M415 110V130H660V110" fill="none" stroke="'+T+'" stroke-width="3"/>'+E(205,215,'🧗',{fs:80,fx:'float'})+Tx(205,310,'These make it HARD',{c:K,fs:22})+E(538,215,'🏆',{fs:80,fx:'float'})+Tx(538,310,'These make it WORTH IT',{c:T,fs:20})]))});
+
+X(S1,5,{ic:'🎯',hue:P});
+
+X(S1,6,{ic:'⏱',hue:K,cap:['One straw, one swimming pool. That is one disk reading 10 TB.','Start the job in the morning and the reading ends late at night.','Hint: 100 friends each read one small part, all together.','A team of 1,000 also needs time to talk to each other. The best team size is in the middle.','Many hands make light work, if everyone gets a fair share.'],
+ vis:()=>_k===3?V(SV(Array.from({length:50},(_,i)=>E(30+(i%25)*26,30+Math.floor(i/25)*42,'🖥',{fs:21,d:i*.02})).join('')+Br(20,100,640,16,T,{dur:1.6,track:640})+Tx(340,140,'50 of the 100 machines, all reading at once',{c:MUT}),150)+PRED('One machine needs 50,000 s. How long do 100 machines need?','50,000 ÷ 100 = <b class="c-t">500 s, about 8 minutes</b>')):SV(pick([
+ ()=>Ln(210,195,470,195,{w:10,c:'#2a3d66'})+Mv([200,195,480,195],'•',{n:4,dur:3.2,c:A,r:8})+N(120,195,'🗃','10 TB',{w:170,h:170,fs:84,c:A,hl:[1]})+N(550,195,'🖥','200 MB/s',{w:140,h:120,fs:52,c:B})+Tx(340,165,'a thin pipe',{c:MUT}),
+ ()=>'<circle cx="190" cy="195" r="120" fill="#13213f" stroke="'+K+'" stroke-width="5"/>'+Array.from({length:12},(_,i)=>{const a=i*.5236;return Ln(190+Math.cos(a)*102,195+Math.sin(a)*102,190+Math.cos(a)*112,195+Math.sin(a)*112,{c:MUT});}).join('')+'<line x1="190" y1="195" x2="190" y2="125" stroke="'+A+'" stroke-width="7" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" from="0 190 195" to="360 190 195" dur="12s" repeatCount="indefinite"/></line><line x1="190" y1="195" x2="190" y2="98" stroke="'+INK+'" stroke-width="4" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" from="0 190 195" to="360 190 195" dur="1s" repeatCount="indefinite"/></line>'+Tx(490,150,'10,000,000 MB ÷ 200',{fs:20,c:MUT})+Tx(490,215,'<tspan data-to="13.9" data-dp="1">13.9</tspan> hours',{fs:48,c:K,d:.3})+Tx(490,262,'50,000 seconds, just to read it',{fs:17,d:.6}),0,
+ ()=>Tx(340,30,'Time for 10 TB (teaching model)',{c:MUT})+Pl(250,62,'📖 reading',T)+Pl(430,62,'🗣 coordination',K)+[[100,500,50,'9.2 min'],[316,158,158,'5.3 min ⭐'],[1000,50,500,'9.2 min']].map((q,i)=>{const y=105+i*90,s=.8;return Tx(20,y+28,q[0].toLocaleString()+' PCs',{a:'start'})+Br(120,y,q[1]*s,44,T,{d:i*.4})+Br(120+q[1]*s,y,q[2]*s,44,K,{d:i*.4+.5})+Tx(128+(q[1]+q[2])*s,y+28,q[3],{a:'start',d:i*.4+1,c:i===1?T:INK,fs:i===1?19:15});}).join(''),
+ ()=>[60,150,240,330].map((y,i)=>Mv([110,195,300,y],'📦',{dur:2,d:i*.1})+Mv([330,y,560,195],'📄',{dur:2,d:1+i*.1})+Ln(110,195,300,y,{flow:1})+Ln(340,y,560,195,{flow:1,c:T})+N(320,y,'🖥','',{w:76,h:58,c:T,d:i*.1})).join('')+N(80,195,'🗃','Split',{w:110,h:100,fs:44,c:A})+N(600,195,'✅','Join',{w:110,h:100,fs:44,c:T,hl:[5]})]))});
+
+X(S1,7,{ic:'🏁',hue:T});
+
+X(S1,8,{ic:'🧱',hue:B,cap:['Cut a long roll of cloth into equal pieces. 512 ÷ 128 = 4 pieces.','Put each piece on a different shelf, so no shelf is overloaded.','Keep three copies. Losing one shelf is no longer a disaster.','The NameNode is the librarian: it knows the shelf, but does not carry the books.','👆 Tap any DataNode to break it. Watch its blocks get copied again!','Same idea, new names. You already know this from Week 13.'],
+ vis:()=>{const C=[B,T,A,P],pl=[[1,2,3],[1,2,4],[1,3,4],[2,3,4]],dx=i=>95+i*163;
+ if(_k===1)return SV(N(340,75,'📄','results.csv · 512 MB',{w:210,h:110,fs:46,c:A,hl:[1]})+[1,2,3,4].map((b,i)=>Mv([340,100,dx(i),290],'🧩',{dur:1.1,d:.3+i*.35,once:1,fs:36})+N(dx(i),290,'🧱','Block '+b,{w:124,h:96,fs:38,c:C[i],d:1.1+i*.35,tip:'128 MB of the file.'})).join('')+Tx(340,372,'4 blocks × 128 MB',{c:MUT,d:2.4}));
+ if(_k===6)return SV(Tx(150,34,'GFS (Week 13)',{c:P,fs:20})+Tx(530,34,'HDFS (Week 15)',{c:T,fs:20})+[['🧠','Master','NameNode'],['🖥','Chunkserver','DataNode'],['🧱','64 MB piece','128 MB block']].map((q,i)=>{const y=98+i*108;return Ln(245,y,435,y,{flow:1})+Mv([240,y,440,y],'•',{dur:1.8,d:i*.3,c:A})+N(150,y,q[0],q[1],{w:180,h:86,c:P,d:i*.3})+N(530,y,q[0],q[2],{w:180,h:86,c:T,d:i*.3+.4});}).join(''));
+ const dead=_k===5?(ST.dead==null?-1:ST.dead):-1;let s='';
+ if(_k>=4){pl.forEach((_,i)=>{s+=Ln(340,85,dx(i),205,{flow:i!==dead,dash:1,c:i===dead?K:P})+(i!==dead?Mv([dx(i),205,340,85],'💓',{dur:2,d:i*.3,fs:20}):'');});}
+ s+=N(340,45,'🧠','NameNode (the map)',{at:4,hl:[4],w:210,h:80,c:P,tip:'Keeps only the list: which block is on which machine.'});
+ pl.forEach((bs,i)=>{const x=dx(i),off=i===dead;s+=N(x,265,off?'💥':'🖥','DataNode '+(i+1),{at:2,w:148,h:126,fs:30,c:off?K:T,fx:off?'shake':'',tap:_k===5?'hdfs:'+i:'',tip:_k===5?'':'Stores real blocks. Clients read from it directly.'});
+  const have=_k===2?[i+1]:bs;have.forEach((b,j)=>{s+=off?'':'<g opacity="1">'+Pl(x+(have.length===1?0:(j-1)*44),222,'B'+b,C[b-1],{at:j===0&&_k<=3?2:3,d:i*.12+j*.15,w:38})+'</g>';});
+  if(dead>=0&&!off){const nb=[4,3,2,1][i],src=pl.findIndex((q,m)=>m!==dead&&m!==i&&q.includes(nb));s+=Mv([dx(src),222,dx(src),350,x,350],'B'+nb,{pill:1,once:1,dur:1.5,d:.6,c:C[nb-1]});}});
+ if(_k===2)[0,1,2,3].forEach(i=>{s+=Mv([340,20,dx(i),222],'🧱',{once:0,dur:2.2,d:i*.25});});
+ return SV(s+(_k===3?Tx(340,60,'Every block is on 3 machines',{c:A,fs:22}):_k===5?Tx(340,380,dead<0?'👆 Tap a DataNode to break it':'✔ 3 copies again. No data lost!',{at:1,c:dead<0?A:T,fs:18}):''));}});
+
+X(S1,9,{ic:'🏠',hue:T,cap:['Carrying 10 TB over the network is like moving a whole library by road.','Send one small letter with instructions instead.','Every librarian counts the books in their own library.','They send back one number each. We add the numbers.','Small thing travels. Big thing stays home.'],
+ vis:()=>SV(pick([
+ ()=>'<rect x="150" y="175" width="370" height="70" rx="10" fill="#1a2747" stroke="'+K+'" stroke-width="2"/>'+Ln(165,210,510,210,{dash:1,c:MUT})+Mv([170,205,505,205],'🚚',{n:5,dur:9,fs:38})+N(80,210,'🗃','10 TB data',{w:130,h:120,fs:50,c:A})+N(600,210,'📜','Program',{w:120,h:110,fs:44})+Tx(335,150,'🚦 Network jam',{c:K,fs:22})+Tx(335,290,'Everything waits here',{c:MUT}),
+ ()=>_libs(2),()=>_libs(3),()=>_libs(4),
+ ()=>Mv([120,130,560,130],'📜',{dur:1.6,n:2,fs:40})+Ln(110,160,570,160,{flow:1,c:T})+Tx(340,60,'Code travels: a few KB ✈',{c:T,fs:24})+E(340,275,'🏔',{fs:110})+Tx(340,365,'Data stays: 10 TB 🗃',{c:A,fs:24,d:.4})]))});
+function _libs(q){return [0,1,2].map(i=>{const x=120+i*220;return Ln(340,95,x,205,{flow:1,c:P})+(q===2?Mv([340,75,x,215],'📜',{dur:2,d:i*.2}):'')+(q===4?Mv([x,240,340,345],'🔢',{dur:2,d:i*.2}):'')+(q===4?Ln(x,270,340,340,{flow:1,c:T}):'')+N(x,225,'🖥','Has block '+(i+1),{at:2,w:150,h:92,c:T,hl:[3],tip:'The block is already on this disk, so nothing big has to move.'})+(q>=3?E(x+56,186,'⚙️',{fs:32,fx:'spin'}):'');}).join('')+N(340,55,'📜','Program · a few KB',{at:2,w:190,h:78,c:P,hl:[2]})+N(340,348,'📊','Final answer',{at:4,w:170,h:74,c:A,hl:[4],fx:'pulse'});}
+
+X(S1,10,{ic:'🗳',hue:A,cap:['Imagine this list has a billion lines. Counting alone would take forever.','Map: like each polling station counting its own votes.','Shuffle: all votes for one candidate go to one table.','Reduce: that table adds them up. Done!','You write two small functions. The system does the boring, difficult work.','Say it with your hands: work alone, group together, add up.'],
+ vis:()=>{const kc={lahore:T,karachi:A,kamra:P},M=[['lahore','karachi','lahore'],['karachi','kamra']],R=['lahore','karachi','kamra'],my=[110,285],ry=[75,195,315];
+ if(_k===5)return SV(N(130,185,'👩‍💻','You write',{w:180,h:130,fs:54,c:T})+Pl(130,290,'map()',T,{d:.3})+Pl(130,328,'reduce()',T,{d:.5})+Ln(230,185,330,185,{flow:1})+Mv([225,185,340,185],'📜',{dur:1.6})+[['✂️','Splits data'],['🚚','Moves pairs'],['🔁','Repeats failures'],['⚖️','Shares work']].map((q,i)=>N(425+(i%2)*165,110+Math.floor(i/2)*150,q[0],q[1],{w:150,h:110,fs:40,c:P,d:.5+i*.2})).join('')+Tx(507,30,'The system does this',{c:P,fs:19}));
+ if(_k===6)return SV([['🙋','MAP','work alone',T],['🤝','SHUFFLE','group',A],['➕','REDUCE','combine',P]].map((q,i)=>(i<2?Ln(205+i*225,190,250+i*225,190,{flow:1,w:4}):'')+N(115+i*225,175,q[0],q[1],{w:176,h:180,fs:74,c:q[3],d:i*.4,fx:'float'})+Tx(115+i*225,310,q[2],{fs:22,c:q[3],d:i*.4+.2})).join(''));
+ let s='';
+ M.forEach((ws,i)=>{s+=N(85,my[i],'🖥','Machine '+(i+1),{at:1,w:130,h:120,fs:32,hl:[2]});ws.forEach((w,j)=>{const y=my[i]-38+j*38;s+=_k===1?Pl(260,y,w,kc[w],{at:1,w:110}):Pl(240,y,'('+w+', 1)',kc[w],{at:2,d:i*.3+j*.25,w:122});if(_k===3)s+=Mv([300,y,545,ry[R.indexOf(w)]],w+' 1',{pill:1,c:kc[w],dur:2.2,d:j*.2});});});
+ R.forEach((w,i)=>{const v=[2,2,1][i];s+=N(590,ry[i],_k>=4?v:'🗂',w,{at:3,w:130,h:92,fs:_k>=4?40:30,c:kc[w],hl:[4],d:i*.15});});
+ return SV(s+(_k===1?E(480,150,'❓',{fs:90,fx:'float'})+Tx(480,250,'Which city',{fs:24})+Tx(480,282,'appears most?',{fs:24}):'')+(_k===2?Tx(500,200,'Each word → (word, 1)',{c:T,fs:20}):''));}});
+
+X(S1,11,{ic:'🎮',hue:T});
+
+X(S1,12,{ic:'💓',hue:K,cap:['With 1,000 bulbs in a building, one is always going off. That is normal.','No heartbeat? Give the job to someone else.','The block has other copies, so Machine 4 can start at once.','Three friends finished. Everyone waits for the slow one.','Ask a second friend to do the same page. Take whichever comes first.','Do not fear failure. Plan for it.'],
+ vis:()=>{if(_k===6)return SV([['💥','Fail',K],['🔁','Repeat',A],['🏁','Finish',T]].map((q,i)=>(i<2?Ln(200+i*225,190,255+i*225,190,{flow:1,w:5}):'')+N(115+i*225,185,q[0],q[1],{w:170,h:160,fs:74,c:q[2],d:i*.5,fx:i===1?'pulse':''})).join('')+Mv([115,75,565,75],'🏃',{dur:3,fs:40}));
+ const row=(i,n,pct,c,tx,o={})=>{const y=52+i*92;return N(80,y,o.ic||'🖥',n,{at:o.at||1,w:124,h:76,fs:28,c,fx:o.fx})+E(170,y,o.h||'💓',{at:o.at||1,fs:28,fx:o.h?'':'beat'})+Br(205,y-14,330*pct,28,c,{at:_k,track:330,dur:o.dur||1.2,d:o.d})+Tx(552,y+6,tx,{at:_k,a:'start',fs:15,c,d:(o.d||0)+.6});};
+ if(_k===1)return SV(row(0,'Machine 1',.7,T,'working')+row(1,'Machine 2',.45,T,'working')+row(2,'Machine 3',.8,T,'working')+row(3,'Machine 4',.6,T,'working'));
+ if(_k<=3)return SV(row(0,'Machine 1',1,T,'✔ done')+row(1,'Machine 2',.35,K,'💥 silent',{ic:'💥',h:'💔',fx:'shake',dur:.5})+row(2,'Machine 3',1,T,'✔ done')+row(3,'Machine 4',_k===2?.4:1,A,_k===2?'re-running':'✔ done',{d:.8,dur:1.8})+Mv(_k===2?[120,144,120,328]:[250,236,250,328],_k===2?'📋':'🧱',{dur:1.8,fs:32})+(_k===3?Pl(360,282,'copy of the same block',A):''));
+ return SV(row(0,'Machine 1',1,T,'✔ done')+row(1,'Machine 2',.3,K,'🐢 slow',{ic:'🐢',dur:5})+row(2,'Machine 3',1,T,'✔ done')+(_k===5?row(3,'Backup',1,A,'🏁 first!',{ic:'🐇',at:5,d:.5,dur:1.5}):E(300,328,'😴',{fs:44,fx:'float'})+E(370,328,'😴',{fs:44,fx:'float',d:.2})+Tx(520,334,'everyone waits…',{c:MUT})));}});
+
+X(S1,13,{ic:'⚡',hue:A,cap:['Wash all the clothes on Sunday: that is batch.','Wash each plate right after use: that is stream.','Walking to the cupboard after every step takes a lot of time.','Spark keeps the tools on the table, so the next step starts at once.','Need it now? Stream. Can it wait? Batch. Same data many times? Spark.'],
+ vis:()=>SV(pick([
+ ()=>[0,1,2,3].map(i=>Mv([60,60+i*85,250,195],'🧾',{dur:2,d:i*.3,fs:30})+E(45,60+i*85,'🏠',{fs:36,d:i*.1})).join('')+Mv([290,195,430,195,600,195],'📚',{dur:4,fs:38,d:1.5})+N(270,195,'🧺','Collect all month',{w:160,h:120,fs:52,c:B})+N(450,195,'⚙️','Process',{w:100,h:100,fs:40,c:P})+N(600,195,'📄','Bills',{w:100,h:100,fs:40,c:T,hl:[1]}),
+ ()=>Ln(60,195,620,195,{flow:1,w:4,c:B})+Mv([40,195,330,195],'💳',{dur:2,n:3,fs:34})+Mv([350,195,580,195],'✅',{dur:2,n:3,fs:26})+N(340,195,'🔎','Check now',{w:130,h:120,fs:50,c:P,fx:'pulse'})+N(600,195,'🔔','Fraud alert',{w:120,h:110,fs:44,c:K,hl:[2]})+Tx(180,140,'one by one, as they arrive',{c:MUT}),
+ ()=>_spark(3),()=>_spark(4),
+ ()=>[['💡','Monthly bill','🧺 Batch',B],['💳','Card fraud','🌊 Stream',K],['🤖','Machine learning','⚡ Spark',A]].map((q,i)=>{const y=65+i*128;return Ln(230,y,440,y,{flow:1,c:q[3],w:4})+Mv([230,y,440,y],'•',{dur:1.4,d:i*.3,c:q[3]})+N(140,y,q[0],q[1],{w:180,h:100,fs:42,d:i*.3})+Pl(530,y,q[2],q[3],{w:160,fs:19,d:i*.3+.4});}).join('')]))});
+function _spark(q){const y=150,xs=[80,210,340,470,600];return Tx(20,40,'Hadoop MapReduce',{a:'start',c:K,fs:18,at:3})+xs.map((x,i)=>i%2?N(x,y+(q===4?-10:50),'🖴','Disk',{at:3,w:90,c:K}):N(x,q===4?90:110,'⚙️','Step '+(i/2+1),{at:3,w:96})).join('')+Mv(q===4?[80,90,210,140,340,90,470,140,600,90]:[80,110,210,200,340,110,470,200,600,110],'📦',{dur:7,fs:32})+(q===4?Tx(20,232,'Apache Spark',{a:'start',c:T,fs:18})+Ln(80,300,600,300,{flow:1,c:T,w:5})+xs.map((x,i)=>i%2?N(x,300,'⚡','Memory',{w:92,c:A}):N(x,300,'⚙️','Step '+(i/2+1),{w:96,c:T})).join('')+Mv([80,300,600,300],'📦',{dur:1.6,fs:32}):Tx(340,310,'🐢 write, read, write, read…',{c:MUT,fs:19}));}
+
+X(S1,14,{ic:'⚖️',hue:T,cap:['Ambulances, traffic lights and banks can all react faster.','Data about people must be locked like money.','Put bad fruit in the juicer and you get bad juice.','One long queue and two empty counters. That is skew.','Machines, electricity and experts all cost money.','Three good habits: collect less, lock it, check it.'],
+ vis:()=>SV(strip([['💡','Decisions',T,'Benefit: faster and better decisions.'],['🔐','Privacy',K,'Challenge: the data is about real people.'],['🧹','Quality',K,'Challenge: wrong data gives wrong answers.'],['🏋️','Skew',K,'Challenge: one popular key overloads one machine.'],['💰','Cost',K,'Challenge: hardware, power and skilled people.']])+pick([
+ ()=>[['🚑','Health alerts'],['🚦','Traffic plans'],['💳','Fraud stopped']].map((q,i)=>N(120+i*220,235,q[0],q[1],{w:170,h:140,fs:64,c:T,d:i*.25,fx:'float'})).join(''),
+ ()=>Mv([520,235,400,235],'👀',{dur:2,n:2})+N(130,235,'👤','Your data',{w:140,h:120,fs:52})+N(340,235,'🔒','Locked',{w:120,h:120,fs:54,c:T,fx:'pulse'})+N(570,235,'🕵️','Stranger',{w:130,h:120,fs:52,c:K})+E(440,165,'🚫',{fs:44,d:.6}),
+ ()=>Mv([110,235,340,235],'🗑️',{dur:2,n:2})+Mv([340,235,570,235],'❌',{dur:2,n:2,d:.6})+N(100,235,'🗑️','Wrong data',{w:130,h:110,fs:46,c:K})+N(340,235,'⚙️','Program works',{w:150,h:110,fs:46})+N(580,235,'❌','Wrong answer',{w:140,h:110,fs:46,c:K}),
+ ()=>[['lahore',420,K,'😫 overloaded'],['karachi',50,T,'😴 waiting'],['kamra',25,T,'😴 waiting']].map((q,i)=>{const y=150+i*75;return Tx(20,y+26,q[0],{a:'start'})+Br(100,y,q[1],38,q[2],{d:i*.3,track:420})+Tx(535,y+26,q[3],{a:'start',c:q[2],d:i*.3+.7});}).join(''),
+ ()=>[['🖥','Machines'],['🔌','Electricity'],['👩‍🔬','Experts']].map((q,i)=>Mv([340,350,120+i*220,250],'🪙',{dur:1.8,d:i*.3,n:2})+N(120+i*220,205,q[0],q[1],{w:150,h:120,fs:54,c:A,d:i*.2})).join('')+E(340,355,'💰',{fs:50}),
+ ()=>[['✂️','Collect less',A],['🔒','Protect it',T],['🔍','Check it',P]].map((q,i)=>N(120+i*220,240,q[0],q[1],{w:180,h:150,fs:66,c:q[2],d:i*.4,fx:'float'})).join('')]))});
+
+X(S1,15,{ic:'🏆',hue:P});
+
+/* ==================== PART 2: animated scenes ==================== */
+X(S2,1,{ic:'🗺️',hue:P,cap:['First we learned how one computer can do several things together.','Then we learned to cut a job into pieces and measure the gain.','Next, many computers began to work as one service.','Last, we asked where the data lives and how it reaches people.','Three words to remember: divide, coordinate, survive.'],
+ vis:()=>{if(_k===5)return SV([['✂️','Divide',T],['🤝','Coordinate',A],['🛡️','Survive',K]].map((q,i)=>N(115+i*225,190,q[0],q[1],{w:190,h:180,fs:80,c:q[2],d:i*.35,fx:'float'})).join('')+Tx(340,45,'One idea in every week',{fs:24,c:P}));
+ const p=[[95,300],[250,130],[430,300],[585,130]],D=[['🧱','Weeks 1-4','Foundations',B,'Threads, memory and cache, architectures and models.'],['⚙️','Weeks 5-8','Parallel design',T,'PCAM, PRAM, sorting, speedup, OpenMP and MPI.'],['🌐','Weeks 9-12','Platforms',A,'GPU, client-server, DNS, P2P and edge.'],['🗃','Weeks 13-15','Data',K,'File systems, CDN and DASH, Big Data.']];
+ return SV('<polyline points="'+p.map(q=>q.join(',')).join(' ')+'" fill="none" stroke="#2a3d66" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"/><polyline points="'+p.map(q=>q.join(',')).join(' ')+'" fill="none" stroke="'+P+'" stroke-width="3" class="flow" stroke-dasharray="10 12"/>'+D.map((q,i)=>N(p[i][0],p[i][1],_k>i?q[0]:'🔒',q[1],{w:140,h:104,fs:42,c:_k>i?q[3]:'#5f7799',hl:[i+1],tip:q[4]})+(_k>i?Tx(p[i][0],p[i][1]+(i%2?-66:76),q[2],{at:i+1,c:q[3],fs:17}):'')).join('')+(_k>1?Mv([p[_k-2][0],p[_k-2][1]-75,p[_k-1][0]-(_k%2?0:88),p[_k-1][1]-(_k%2?80:0)],'🎓',{dur:1.6,once:1,fs:44}):E(200,290,'🎓',{fs:44,fx:'float'})));}});
+
+X(S2,2,{ic:'🧰',hue:T,cap:['Four cooks around one table. They can all see the same food.','Four kitchens in four cities. They must phone each other.','A stadium where everyone waves a flag at the same moment.','Phone calls between buildings, teamwork inside each building.','Follow the arrows with your finger and you will always find the tool.'],
+ vis:()=>SV(pick([
+ ()=>[[110,80],[570,80],[110,310],[570,310]].map((q,i)=>Ln(q[0],q[1],340,195,{flow:1,c:T})+Mv([q[0],q[1],340,195,q[0],q[1]],'•',{dur:2,d:i*.3,c:T})+N(q[0],q[1],'👷','Thread '+(i+1),{w:118,d:i*.1})).join('')+N(340,195,'🧠','One shared memory',{w:190,h:120,fs:54,c:T,hl:[1]})+Tx(340,365,'OpenMP',{fs:26,c:T}),
+ ()=>[[110,120],[570,120],[340,300]].map((q,i,a)=>{const r=a[(i+1)%3];return Ln(q[0],q[1],r[0],r[1],{flow:1,c:A})+Mv([q[0],q[1],r[0],r[1]],'✉️',{dur:2,d:i*.4,fs:30});}).join('')+[[110,120],[570,120],[340,300]].map((q,i)=>N(q[0],q[1],'🖥🧠','Rank '+i,{w:140,h:100,fs:38,c:A,d:i*.15,tip:'Each process has its own memory. Nobody else can read it.'})).join('')+Tx(340,40,'MPI',{fs:26,c:A}),
+ ()=>Array.from({length:84},(_,i)=>'<rect class="cell" style="animation-delay:'+((i%14)*.08)+'s" x="'+(60+(i%14)*41)+'" y="'+(70+Math.floor(i/14)*41)+'" width="34" height="34" rx="7" fill="'+P+'"/>').join('')+Tx(340,42,'GPU: thousands of small workers, same step',{fs:21,c:P})+Tx(340,360,'Example: brighten every pixel',{c:MUT}),
+ ()=>Ln(245,180,435,180,{flow:1,c:A,w:4})+Mv([245,170,435,170],'✉️',{dur:1.8,n:2,fs:30})+Tx(340,140,'MPI',{c:A,fs:22})+[130,550].map((x,j)=>'<rect x="'+(x-112)+'" y="65" width="224" height="245" rx="18" fill="#13213f" stroke="'+B+'" stroke-width="2"/>'+Tx(x,98,'🖥 Machine '+(j+1),{fs:18})+Array.from({length:20},(_,i)=>'<rect class="cell" style="animation-delay:'+((i%5)*.12)+'s" x="'+(x-88+(i%5)*36)+'" y="'+(120+Math.floor(i/5)*34)+'" width="29" height="27" rx="6" fill="'+(j?P:T)+'"/>').join('')+Tx(x,290,'OpenMP or GPU',{c:MUT})).join(''),
+ ()=>N(340,50,'❓','Do workers share one memory?',{w:260,h:80})+Ln(250,92,130,150,{flow:1,c:T})+Ln(430,92,530,150,{flow:1,c:A})+Pl(170,122,'yes',T,{d:.3})+Pl(500,122,'no',A,{d:.3})+N(120,195,'👷','OpenMP',{w:150,h:88,c:T,d:.5})+N(550,195,'✉️','MPI',{w:150,h:88,c:A,d:.7})+N(340,285,'❓','Same small step on huge data?',{w:260,h:80,d:1})+Ln(340,328,340,345,{flow:1,c:P})+N(340,360,'','➜ add a GPU 🎮',{w:200,h:42,c:P,d:1.4})]))});
+
+X(S2,3,{ic:'🎯',hue:A});
+
+X(S2,4,{ic:'✂️',hue:P,cap:['Cut the big cake into small slices.','Ask: which slices need something from their neighbours?','Put small slices on plates, so we carry fewer things.','Give one plate to each person. Fair shares!','Four people add at once, then pair up twice. 5 steps, not 15.','Cut, connect, group, assign. Say it three times!'],
+ vis:()=>{const c4=[T,A,P,K];
+ if(_k===6)return SV([['✂️','Partition','cut'],['🔗','Communicate','connect'],['📦','Agglomerate','group'],['🗺️','Map','assign']].map((q,i)=>N(90+i*167,175,q[0],q[1],{w:148,h:140,fs:60,c:c4[i],d:i*.3,fx:'float'})+Tx(90+i*167,285,q[2],{fs:22,c:c4[i],d:i*.3+.2})).join(''));
+ if(_k===5){const s=[10,26,42,58];return SV(s.map((v,i)=>Ln(95+i*163,85,i<2?176:503,205,{flow:1})+Mv([95+i*163,85,i<2?176:503,205],''+v,{pill:1,c:c4[i],dur:2})+N(95+i*163,65,v,'P'+i+' · 3 additions',{w:148,h:84,fs:28,c:c4[i],d:i*.1})).join('')+[36,100].map((v,i)=>Ln(i?503:176,215,340,330,{flow:1})+Mv([i?503:176,215,340,330],''+v,{pill:1,c:B,dur:2,d:1})+N(i?503:176,205,v,'step 4',{w:120,h:80,fs:28,d:.8})).join('')+N(340,335,136,'step 5 · total',{w:150,h:88,fs:32,c:T,d:1.5,fx:'pulse'}));}
+ let s='';for(let i=0;i<16;i++){const g=Math.floor(i/4),j=i%4;let x,y;if(_k===1){x=70+(i%8)*77;y=140+Math.floor(i/8)*110;}else if(_k===2){x=70+(i%8)*77;y=140+Math.floor(i/8)*110;if(i%8<7)s+=Ln(x,y,x+77,y,{flow:1,c:A});if(i<8)s+=Ln(x,y,x,y+110,{flow:1,c:A});if(i%3===0&&i%8<7)s+=Mv([x,y,x+77,y],'•',{c:A,dur:1.4});}else{const gx=95+g*163;x=gx-28+(j%2)*56;y=(_k===3?160:100)+Math.floor(j/2)*56;if(j===0)s+='<rect x="'+(gx-68)+'" y="'+(y-38)+'" width="136" height="132" rx="18" fill="'+c4[g]+'1c" stroke="'+c4[g]+'" stroke-width="2.5" stroke-dasharray="7 5"/>';}
+  s+='<g transform="translate('+x+' '+y+')"><g'+popc({d:i*.04})+'><rect x="-22" y="-22" width="44" height="44" rx="10" fill="'+(_k>=3?c4[g]:B)+'3a" stroke="'+(_k>=3?c4[g]:B)+'" stroke-width="2"/><text text-anchor="middle" y="7" font-size="18" font-weight="900" fill="'+INK+'">'+(i+1)+'</text></g></g>';}
+ if(_k===4)for(let g=0;g<4;g++)s+=Ln(95+g*163,200,95+g*163,270,{flow:1,c:c4[g]})+Mv([95+g*163,190,95+g*163,300],'📦',{dur:1.6,d:g*.15})+N(95+g*163,315,'🧑‍💻','Processor '+g,{w:140,h:92,c:c4[g],d:g*.15});
+ return SV(s+Tx(340,55,['Task: add the numbers 1 to 16','Who needs data from whom?','Group 4 small tasks together',''][_k-1],{fs:21,c:A}));}});
+
+X(S2,5,{ic:'🚀',hue:A,cap:['Alone it takes 60 seconds. With a team it takes 15. We are 4 times faster.','Eight workers, but the speed of only four. Half of the power is wasted.','The teal part shrinks when helpers join. The pink part never shrinks.','Use the formula. First find 0.9 ÷ 8, then add 0.1.','The curve climbs, gets tired, and never crosses the pink line.','Nine cooks can chop together, but only one can put the cake in the oven.'],
+ vis:()=>{const cv=(w,h)=>{let d='';for(let i=0;i<=100;i++){const p=2**(i/10),v=1/(.1+.9/p);d+=(i?'L':'M')+(70+i*5.6)+' '+(320-v*24).toFixed(1);}return d;};
+ if(_k===4)return V(SV(Tx(20,30,'1 processor',{a:'start',fs:14})+Br(130,12,52,26,K)+Br(182,12,468,26,T,{d:.2})+Tx(20,75,'8 processors',{a:'start',fs:14})+Br(130,57,52,26,K,{d:.6})+Br(182,57,58.5,26,T,{d:.8})+Tx(252,76,'pink = serial 10%, teal = parallel 90% ÷ 8',{a:'start',fs:14,c:MUT,d:1.2}),95)+PRED('f = 0.9 and p = 8. What is the speedup?','1 ÷ (0.1 + 0.9 ÷ 8) = 1 ÷ 0.2125 = <b class="c-t">4.71</b><br>Efficiency = 4.71 ÷ 8 = <b class="c-t">59%</b>'));
+ return SV(pick([
+ ()=>[['1 worker',60,K,'🚶',8],['A team',15,T,'🏃',2]].map((q,i)=>{const y=110+i*130;return Tx(20,y-32,q[0],{a:'start',fs:19})+Ln(30,y+10,600,y+10,{dash:1})+Mv([30,y-8,590,y-8],q[3],{dur:q[4],fs:46})+E(625,y-6,'🏁',{fs:40})+Tx(340,y+42,q[1]+' seconds',{c:q[2],fs:20});}).join('')+Tx(340,358,'60 ÷ 15 = 4 times faster',{fs:28,c:A,d:.6}),
+ ()=>Array.from({length:8},(_,i)=>{const x=60+i*80;return '<rect x="'+(x-25)+'" y="90" width="50" height="170" rx="10" fill="#13213f" stroke="'+MUT+'" stroke-width="2"/><rect x="'+(x-10)+'" y="80" width="20" height="10" rx="3" fill="'+MUT+'"/><g transform="rotate(-90 '+(x-20)+' 255)">'+Br(x-20,255,80,40,A,{d:i*.1})+'</g>'+E(x,290,'👷',{fs:30,d:i*.08});}).join('')+Tx(340,45,'8 workers, each only half used',{fs:21})+Tx(340,360,'E = 4 ÷ 8 = 50%',{fs:28,c:A,d:.8}),
+ ()=>Tx(340,60,'S = 1 ÷ ( <tspan fill="'+K+'">(1 − f)</tspan> + <tspan fill="'+T+'">f ÷ p</tspan> )',{fs:34})+[1,2,4].map((p,i)=>{const y=120+i*80,w=400/p;return Tx(20,y+30,p+(p>1?' processors':' processor'),{a:'start'})+Br(150,y,100,46,K,{d:i*.4})+Br(250,y,w,46,T,{d:i*.4+.4});}).join('')+Pl(240,365,'pink: serial, cannot shrink',K,{d:1.4})+Pl(480,365,'teal: shared by all',T,{d:1.6}),0,
+ ()=>Ln(70,320,640,320)+Ln(70,320,70,40)+Ln(70,80,640,80,{dash:1,c:K,w:3})+Tx(640,68,'limit = 10',{a:'end',c:K,fs:18})+'<path d="'+cv()+'" fill="none" stroke="'+T+'" stroke-width="5" class="draw" pathLength="1"/><g><text font-size="34" text-anchor="middle" dy="-.2em">🧗</text><animateMotion path="'+cv()+'" dur="5s" repeatCount="indefinite"/></g>'+[0,2,4,6,8,10].map(i=>Tx(70+i*56,345,2**i,{c:MUT,fs:14})).join('')+Tx(355,378,'processors',{c:MUT})+Tx(60,30,'speedup',{c:MUT,a:'start'}),
+ ()=>Tx(340,32,'Run time when f = 90%',{c:MUT})+[['1',1],['2',.55],['8',.2125],['1,024',.1009]].map((q,i)=>{const y=60+i*76;return Tx(20,y+30,q[0]+(i?' PCs':' PC'),{a:'start'})+Br(110,y,40,44,K,{d:i*.35})+(q[1]>.105?Br(150,y,(q[1]-.1)*400,44,T,{d:i*.35+.3}):Br(150,y,2,44,T))+Tx(122+q[1]*400,y+29,'S = '+(1/q[1]).toFixed(q[1]===1?0:1),{a:'start',d:i*.35+.8,c:A});}).join('')+Tx(340,378,'The pink block is always there',{c:K,fs:18,d:1.6})]));}});
+
+X(S2,6,{ic:'📈',hue:T});
+
+X(S2,7,{ic:'🐌',hue:K,cap:['Cache is your pocket. RAM is your bag. The network is a shop in another city.','Two students share one note. If one changes it, the other must throw away the old copy.','One trip to the shop with a list beats ten trips for one item each.','A group project ends when the last member finishes.','One key, one room. The others wait outside.','Move little, wait little, share fairly.'],
+ vis:()=>SV(pick([
+ ()=>[['🧠','Cache','very fast',.7,T],['📒','RAM','slower',2,A],['🌐','Network','slowest',5,K]].map((q,i)=>{const y=70+i*125;return Ln(140,y,540,y,{dash:1,c:q[4]})+Mv([140,y,530,y,140,y],'📦',{dur:q[3],fs:28})+N(590,y,q[0],q[1],{w:120,h:92,c:q[4],d:i*.2})+Tx(340,y-24,q[2],{c:q[4]});}).join('')+N(80,195,'⚙️','Core',{w:110,h:150,fs:54}),
+ ()=>Ln(210,130,470,130,{flow:1,c:K})+Mv([210,120,470,120],'📢',{dur:2,fs:30})+Tx(340,85,'"I changed X"',{c:A})+N(120,130,'⚙️','Core 1 writes',{w:160,h:110,fs:44,c:T,hl:[2]})+N(560,130,'⚙️','Core 2',{w:160,h:110,fs:44})+Pl(120,250,'cache: X = 9 ✔',T,{fs:17,w:170})+Pl(560,250,'cache: X = 5 ✘ old',K,{fs:17,w:190,d:.6})+E(560,315,'🗑️',{fs:44,d:1,fx:'shake'})+Tx(340,370,'Core 2 must fetch the new value',{c:MUT,d:1.2}),
+ ()=>Tx(30,45,'Many small messages',{a:'start',c:K,fs:19})+Ln(120,110,540,110,{flow:1,c:K})+Mv([110,105,550,105],'✉️',{dur:5,n:8,fs:28})+E(65,105,'🖥',{fs:54})+E(610,105,'🖥',{fs:54})+E(655,60,'😫',{fs:34,fx:'float'})+Tx(30,225,'One large message',{a:'start',c:T,fs:19})+Ln(120,300,540,300,{flow:1,c:T})+Mv([110,290,550,290],'📦',{dur:2.4,fs:58})+E(65,295,'🖥',{fs:54})+E(610,295,'🖥',{fs:54})+E(655,250,'😊',{fs:34,fx:'float'}),
+ ()=>[[.35,T,'😴 waits'],[.4,T,'😴 waits'],[1,K,'😓 busy'],[.3,T,'😴 waits']].map((q,i)=>{const y=60+i*78;return E(40,y+22,'👷',{fs:34})+Br(80,y,430*q[0],44,q[1],{d:.1,dur:q[0]*3})+Tx(535,y+29,q[2],{a:'start',c:q[1],d:q[0]*3});}).join('')+Ln(510,40,510,350,{dash:1,c:A})+Tx(510,376,'job ends here',{c:A}),
+ ()=>N(500,195,'🔒','Shared total',{w:180,h:150,fs:70,c:A,hl:[5]})+Mv([330,195,440,195,440,330,330,330],'🧵',{dur:3,fs:38})+[0,1,2].map(i=>E(270-i*85,195,'🧵',{fs:46,d:i*.15,fx:'float'})).join('')+Tx(190,270,'waiting for the key…',{c:MUT,fs:18})+Tx(500,310,'one at a time',{c:A,fs:18}),
+ ()=>[['📦','Move little',T],['⏱️','Wait little',A],['⚖️','Share fairly',P]].map((q,i)=>N(115+i*225,190,q[0],q[1],{w:190,h:180,fs:80,c:q[2],d:i*.35,fx:'float'})).join('')]))});
+
+X(S2,8,{ic:'🏛️',hue:B,cap:['One teacher answers every student. 👆 Tap the server to see the danger!','Three offices, three jobs. A busy office can add more staff.','Friends share notes directly. 👆 Tap a peer: do the others stop?','A teacher organises, and class leaders help the groups.','What matters most to you: control, growth or survival?'],
+ vis:()=>{const d=ST.dead;return SV(pick([
+ ()=>Array.from({length:6},(_,i)=>{const a=i/6*6.283,x=340+Math.cos(a)*245,y=195+Math.sin(a)*140;return Ln(340,195,x,y,{flow:d!==0,dash:1,c:d===0?K:T})+(d===0?'':Mv([x,y,340,195,x,y],'•',{dur:2.4,d:i*.2,c:T}))+N(x,y,d===0?'😟':'💻',d===0?'No answer':'Client',{w:100,c:d===0?K:B,d:i*.06});}).join('')+N(340,195,d===0?'💥':'🗄️',d===0?'Server down':'Server',{w:140,h:112,fs:50,c:d===0?K:A,tap:'brk:0',fx:d===0?'shake':'pulse'})+Tx(340,378,d===0?'One failure stops everyone':'👆 Tap the server to break it',{c:d===0?K:A,fs:18}),
+ ()=>Ln(190,195,490,195,{flow:1,w:4})+Mv([110,195,340,195,570,195],'❓',{dur:3,n:2})+Mv([570,150,340,150,110,150],'✅',{dur:3,n:2,d:1.4})+[['📱','Presentation','what you see',B],['⚙️','Application','the rules',P],['🗄️','Data','the records',T]].map((q,i)=>N(110+i*230,195,q[0],q[1],{w:150,h:130,fs:54,c:q[3],d:i*.25})+Tx(110+i*230,290,q[2],{c:q[3],d:i*.25+.2,fs:18})).join(''),
+ ()=>{const p=Array.from({length:7},(_,i)=>{const a=i/7*6.283-1.57;return[340+Math.cos(a)*225,185+Math.sin(a)*135];}),ed=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,0],[0,3],[1,5],[2,6],[4,0]];return ed.map((e,i)=>{const a=p[e[0]],b=p[e[1]],x=e.includes(d);return Ln(...a,...b,{flow:!x,dash:1,c:x?'#33415f':T})+(x?'':Mv([...a,...b],'•',{dur:2,d:i*.12,c:T}));}).join('')+p.map((q,i)=>N(q[0],q[1],i===d?'💥':'💻','Peer '+(i+1),{w:92,h:74,c:i===d?K:T,tap:'brk:'+i,fx:i===d?'shake':'',d:i*.05})).join('')+Tx(340,378,d>=0?'✔ The other six keep working':'👆 Tap a peer to break it',{c:d>=0?T:A,fs:18});},
+ ()=>[150,530].map((x,j)=>Ln(340,75,x,195,{flow:1,c:A})+Mv([340,75,x,195],'📋',{dur:2,d:j*.3})+[-100,0,100].map((o,i)=>Ln(x,195,x+o,325,{flow:1,c:T})+Mv([x,195,x+o,325],'📦',{dur:1.8,d:i*.25})+N(x+o,330,'💻','',{w:70,h:60})).join('')+N(x,195,'⭐','Super-peer / edge',{w:170,h:88,c:T,d:.2})).join('')+N(340,55,'🗄️','Coordinator',{w:150,h:86,c:A}),
+ ()=>[['🎛️','Control','Client-server',A],['📈','Growth','Three-tier',P],['🛡️','Survival','P2P',T],['🧩','A mix','Hybrid',B]].map((q,i)=>{const y=52+i*95;return Ln(220,y,430,y,{flow:1,c:q[3],w:4})+Mv([220,y,430,y],'•',{dur:1.4,d:i*.25,c:q[3]})+N(130,y,q[0],q[1],{w:170,h:82,c:q[3],d:i*.2})+Pl(530,y,q[2],q[3],{fs:19,w:180,d:i*.2+.3});}).join('')]));}});
+
+X(S2,9,{ic:'📇',hue:B,cap:['A phone book: you know the name, it gives you the number.','Ask the resolver once. It walks from desk to desk for you.','It remembers the answer for some time, so the second visit is quick.','Key 40 lives at the first peer at or after 40. That is N42.','Two different maps for the same question.'],
+ vis:()=>{const lv=[['🌍','Root'],['🗺️','.pk'],['🎓','edu.pk'],['🏫','Site server']];return SV(pick([
+ ()=>Ln(170,195,510,195,{flow:1,w:4})+Mv([140,195,320,195],'🔤',{dur:2,fs:32})+Mv([360,195,560,195],'🔢',{dur:2,d:.7,fs:32})+N(105,195,'🧑‍🎓','Name',{w:140,h:120,fs:56})+Pl(105,290,'www.site.edu.pk',B,{fs:15})+N(340,195,'📇','DNS',{w:140,h:130,fs:62,c:P,hl:[1],fx:'pulse'})+N(575,195,'🖥','Address',{w:140,h:120,fs:52,c:T})+Pl(575,290,'203.0.113.10',T,{fs:15,d:.5}),
+ ()=>lv.map((q,i)=>{const y=50+i*97;return Ln(300,195,520,y,{flow:1,c:A})+Mv([300,195,520,y,300,195],'❓',{dur:2.2,d:i*.55})+N(590,y,q[0],q[1],{w:140,h:82,c:A,d:i*.3})+Pl(450,195+(y-195)*.68,''+(i+1),A,{w:30,d:i*.3+.2});}).join('')+Ln(90,195,230,195,{flow:1})+N(70,195,'🧑‍🎓','You',{w:100,h:90,fs:38})+N(265,195,'🔎','Resolver',{w:130,h:110,fs:50,c:P,hl:[2]}),
+ ()=>lv.map((q,i)=>N(590,50+i*97,q[0],q[1],{w:140,h:82,c:'#5f7799',d:0})+E(655,25+i*97,'💤',{fs:24,d:.3+i*.1})).join('')+Ln(120,195,280,195,{flow:1,c:T,w:5})+Mv([110,195,300,195,110,195],'⚡',{dur:1.2,fs:34})+N(75,195,'🧑‍🎓','You',{w:110,h:96,fs:42})+N(340,195,'💾','Cached answer',{w:160,h:130,fs:58,c:T,hl:[3],fx:'pulse'})+Tx(340,300,'TTL countdown',{c:MUT})+Br(250,315,180,18,A,{track:180,dur:4}),
+ ()=>{const id=[1,8,14,21,32,38,42,48],pt=v=>{const a=v/64*6.283-1.57;return[340+Math.cos(a)*165,190+Math.sin(a)*152];};const hop=[8,32,38,42];return '<ellipse cx="340" cy="190" rx="165" ry="152" fill="none" stroke="#2f4470" stroke-width="5"/>'+hop.slice(0,3).map((v,i)=>Ln(...pt(v),...pt(hop[i+1]),{flow:1,c:A,w:3.5})).join('')+Mv(hop.flatMap(pt),'🔑',{dur:4,fs:32})+id.map((v,i)=>N(...pt(v),'N'+v,'',{w:62,h:42,fs:17,c:v===42?T:hop.includes(v)?A:B,d:i*.06,hl:v===42?[4]:[]})).join('')+Tx(292,175,'Find key 40',{fs:20,c:A})+Tx(292,200,'3 hops from N8',{c:MUT,fs:15});},
+ ()=>E(340,190,'🧭',{fs:90,fx:'float'})+Tx(340,290,'"Where is it?"',{fs:26,c:A})+N(120,180,'🌳','DNS: a tree',{w:180,h:150,fs:68,c:B,tip:'Name to address. Run by organisations, with caching.'})+N(560,180,'⭕','DHT: a ring',{w:180,h:150,fs:68,c:T,d:.3,tip:'Key to peer. No central server, about log N hops.'})]));}});
+
+X(S2,10,{ic:'🚚',hue:T,cap:['One shared cupboard for the whole department.','Several shopkeepers, one store room, and one key for each shelf.','Cut the giant file, spread the pieces, keep three copies.','A small shop near every home, instead of one far factory.','Slow internet? Take a smaller picture. Fast again? Take a sharper one.','Three keep the goods. Two bring them to your door.'],
+ vis:()=>SV(pick([
+ ()=>[0,1,2,3].map(i=>{const y=55+i*93;return Ln(170,y,470,195,{flow:1})+Mv([500,195,150,y],'📄',{dur:2.4,d:i*.3})+N(95,y,'💻','Lab PC '+(i+1),{w:130,h:78,d:i*.1});}).join('')+N(550,195,'🗄️','NFS server',{w:170,h:150,fs:72,c:A,hl:[1]}),
+ ()=>[0,1,2].map(i=>{const x=120+i*220;return Ln(x,110,340,290,{flow:1,c:i===1?T:'#5f7799'})+(i===1?Mv([340,110,340,280],'✍️',{dur:1.8,fs:32}):'')+N(x,75,'🖥','Server '+(i+1),{w:140,h:100,fs:42,c:i===1?T:B,d:i*.1})+E(x+80,60,i===1?'🔑':'⏳',{fs:30,fx:i===1?'pulse':'float'});}).join('')+N(340,315,'🖴','Shared disks + locks',{w:230,h:120,fs:52,c:A,hl:[2]}),
+ ()=>N(340,60,'📄','One huge file',{w:170,h:88,c:A})+Array.from({length:6},(_,i)=>{const x=65+i*110;return Mv([340,80,x,270],'🧱',{dur:2,d:i*.12})+N(x,285,'🖥','Node '+(i+1),{w:100,h:88,c:T,d:i*.08})+E(x,348,['🟦🟩','🟧','🟩🟦','🟧','🟦🟧','🟩'][i],{fs:24,d:.8+i*.1});}).join('')+Tx(340,384,'3 blocks (3 colours) × 3 copies each',{c:MUT}),
+ ()=>[[110,75],[570,75],[110,315],[570,315]].map((q,i)=>Ln(340,195,...q,{dash:1})+Mv([q[0],q[1],q[0]+(i%2?-95:95),q[1]],'🎬',{dur:1.1,d:i*.15})+N(q[0]+(i%2?-115:115),q[1],'👥','',{w:74,h:62,d:.3})+N(q[0]-(i%2?-20:20),q[1],'⚡','Edge',{w:90,h:82,c:T,d:i*.12,tip:'Holds a copy until its TTL ends.'})).join('')+N(340,195,'🏢','Origin',{w:130,h:108,fs:48,c:A}),
+ ()=>Tx(20,40,'Network speed',{a:'start',c:MUT})+[90,40,20,55,95].map((v,i)=>'<g transform="rotate(-90 '+(75+i*120)+' 170)">'+Br(75+i*120,170,v*1.1,70,['#45e3c2','#ffcc77','#ff8fa8','#ffcc77','#45e3c2'][i],{d:i*.35})+'</g>').join('')+['1080p','480p','240p','720p','1080p'].map((t,i)=>N(110+i*120,260,'🎞️',t,{w:104,h:92,c:[T,A,K,A,T][i],d:i*.35+.3})).join('')+Mv([60,345,640,345],'▶️',{dur:5})+Ln(50,345,640,345,{dash:1})+Tx(340,382,'the player picks the quality of each segment',{c:MUT,fs:14}),
+ ()=>Tx(170,45,'STORE',{c:A,fs:26})+Tx(520,45,'DELIVER',{c:T,fs:26})+Ln(345,30,345,360,{dash:1})+[['🗄️','NFS'],['🔑','Clustered FS'],['🧱','GFS / HDFS']].map((q,i)=>N(170,110+i*105,q[0],q[1],{w:200,h:90,c:A,d:i*.2})).join('')+[['⚡','CDN'],['🎞️','DASH']].map((q,i)=>N(520,150+i*140,q[0],q[1],{w:200,h:110,fs:44,c:T,d:.7+i*.2,fx:'float'})).join('')]))});
+
+X(S2,11,{ic:'🖱️',hue:A,cap:['The student types a name. DNS says: go to this nearby server.','The page and pictures come from close by, so they open fast.','The balancer is like a guard who sends you to the shortest queue.','If one database copy fails, another copy answers.','At night the system counts results for every city.','Think: which box holds something that no other box can create?'],
+ vis:()=>{const top=[['📱','Student',B],['📇','DNS',P],['⚡','CDN edge',T],['⚖️','Balancer',A]],hi={1:1,2:2,3:3,4:9,5:10}[_k];
+ const seq=[70,75,240,75,415,75,595,75];const wk=['Week 11','Weeks 12 and 14','Weeks 2 and 10','Weeks 10 and 13','Week 15'];
+ const base=top.map((q,i)=>(i<3?Ln(70+i*175,75,245+i*175,75,{flow:1}):'')).join('')+[0,1,2].map(i=>Ln(595,75,600-i*105,205,{flow:1})+Ln(600-i*105,205,250,315,{flow:1})).join('')+Ln(250,315,100,250,{flow:1});
+ const mv=_k<3?Mv(seq.slice(0,_k*2+2),_k===1?'🔤':'🖼️',{dur:1.8,fs:32}):_k===3?Mv([595,75,600,205],'🧾',{dur:1.6})+Mv([595,75,495,205],'🧾',{dur:1.6,d:.4})+Mv([595,75,390,205],'🧾',{dur:1.6,d:.8}):_k===4?Mv([495,205,250,315,495,205],'🔢',{dur:2.4,fs:30}):Mv([250,315,100,235],'📦',{dur:1.6,n:2});
+ const s=base+mv+top.map((q,i)=>N(70+i*175,75,q[0],q[1],{w:120,h:92,fs:40,c:q[2],at:1,d:i*.1,hl:hi===i?[_k]:[],tip:['Sends one click.','Finds a nearby server.','Sends saved copies of the shared page files.','Spreads requests over many servers.'][i]})).join('')+[0,1,2].map(i=>N(600-i*105,205,'🖥','Server',{w:92,h:78,at:1,hl:[3],tip:'Each server uses many threads.'})).join('')+[0,1].map(i=>N(220+i*88,315,'🗄️','Copy '+(i+1),{w:80,h:84,at:1,c:K,hl:[4],tip:'Holds the marks. A replica is ready to take over.'})).join('')+N(85,245,_k===5?'🌙📊':'📊','Statistics',{w:130,h:88,c:P,at:1,hl:[5],tip:'A nightly batch job with MapReduce or Spark.'});
+ if(_k===6)return V(SV('<g transform="translate(110 0) scale(.62)">'+s+'</g>',235)+PRED('Which part would stop everyone if it had no copy?','The <b class="c-k">database</b>. Every result needs the marks, so it has <b class="c-t">replicas</b>.'));
+ return SV(s+Pl(510,350,wk[_k-1],A,{fs:20,w:190}));}});
+
+X(S2,12,{ic:'🏗️',hue:P});
+X(S2,13,{ic:'🃏',hue:A});
+X(S2,14,{ic:'🏆',hue:T});
+
+X(S2,15,{ic:'🎓',hue:P,cap:['Big work becomes small pieces.','Small pieces must talk and agree.','When something breaks, a copy takes its place.','Climb one step each day. Do not try to jump to the top!','You have finished the course. Well done, and good luck!'],
+ vis:()=>SV(pick([
+ ()=>[0,1,2,3].map(i=>Mv([340,110,95+i*163,290],'🧩',{dur:2,d:i*.15,fs:32})+N(95+i*163,300,'👷',['Thread','Process','Block','Map task'][i],{w:130,h:96,fs:40,c:T,d:i*.12})).join('')+N(340,85,'✂️','DIVIDE',{w:180,h:120,fs:58,c:T,hl:[1]}),
+ ()=>[['🔒','Locks',110,70],['✉️','Messages',570,70],['📇','DNS',110,320],['🔀','Shuffle',570,320]].map((q,i)=>Ln(q[2],q[3],340,195,{flow:1,c:A})+Mv([q[2],q[3],340,195,q[2],q[3]],'•',{dur:2,d:i*.2,c:A})+N(q[2],q[3],q[0],q[1],{w:140,h:100,fs:44,c:A,d:i*.12})).join('')+N(340,195,'🤝','COORDINATE',{w:180,h:130,fs:62,c:A,hl:[2]}),
+ ()=>[['📑','Replicas'],['💓','Heartbeats'],['🔁','Retries'],['🐇','Backup tasks']].map((q,i)=>Ln(340,120,95+i*163,300,{flow:1,c:K})+N(95+i*163,305,q[0],q[1],{w:140,h:100,fs:44,c:K,d:i*.12,fx:i===1?'beat':''})).join('')+N(340,90,'🛡️','SURVIVE',{w:180,h:126,fs:62,c:K,hl:[3]}),
+ ()=>[['1','Formulas','Amdahl, blocks',B],['2','Diagrams','DNS, GFS',T],['3','Tables','OpenMP, MPI, GPU',A],['4','Case studies','choice + reason',P]].map((q,i)=>{const x=25+i*160,h=80+i*62;return '<g'+popc({d:i*.3})+'><rect x="'+x+'" y="'+(375-h)+'" width="150" height="'+h+'" rx="12" fill="'+q[3]+'2b" stroke="'+q[3]+'" stroke-width="2"/></g>'+Tx(x+75,375-h+30,q[0]+' · '+q[1],{d:i*.3+.1,fs:15})+Tx(x+75,375-h+54,q[2],{c:MUT,fs:13,d:i*.3+.2});}).join('')+Mv([100,270,260,208,420,146,580,84],'🏃',{dur:4,fs:44})+E(640,45,'🏁',{fs:40}),
+ ()=>['🎉','⭐','🎈','✨','🎊','⭐'].map((e,i)=>Mv([50+i*116,390,40+i*120,20],e,{dur:3.5,d:i*.4,fs:30})).join('')+E(340,120,'🎓',{fs:130,fx:'float'})+Tx(340,245,'Divide · Coordinate · Survive',{fs:32,c:P,d:.3})+Pl(340,295,'📝 Final exam: complete course, 45%',A,{fs:20,w:390,d:.6})+Tx(340,360,'Thank you and good luck! 🙂',{fs:26,c:T,d:.9})]))});
+
+/* ============ ENGINE (two parts) ============ */
+const PARTS=[{name:'Part 1',sub:'Big Data and distributed computing',S:S1},{name:'Part 2',sub:'Course integration and final review',S:S2}];
+let part=0,S=PARTS[0].S,cur=0,k=1;let seen=[new Set([0]),new Set()];
+const $=id=>document.getElementById(id);
+const dots=$('dots');
+function buildParts(){$('parts').innerHTML=PARTS.map((p,i)=>'<button class="pbtn'+(i===part?' on':'')+'" data-p="'+i+'" title="'+p.sub+'">'+p.name+'</button>').join('');
+ $('parts').querySelectorAll('.pbtn').forEach(b=>b.onclick=()=>setPart(+b.dataset.p));}
+function buildDots(){dots.innerHTML='';S.forEach((s,i)=>{const b=document.createElement('button');b.textContent=i+1;b.title=s.t;b.onclick=()=>go(i,1);dots.appendChild(b);});}
+function setPart(p,slide){part=p;S=PARTS[p].S;buildParts();buildDots();try{history.replaceState(null,'','#part'+(p+1));}catch(e){}go(slide||0,1);}
+function fit(){const sc=Math.min(innerWidth/1300,innerHeight/780);$('frame').style.transform='scale('+sc+')';}
+addEventListener('resize',fit);fit();
+let widgetSlide=-1,fresh=true;
+function render(){
+ const s=S[cur],n=s.steps.length;
+ $('kicker').textContent='Week 15 · '+PARTS[part].name+': '+PARTS[part].sub+' · Slide '+(cur+1)+' of '+S.length;
+ $('title').textContent=s.t;
+ $('stepLbl').textContent='STEP '+k+' OF '+n;
+ $('bars').innerHTML=s.steps.map((_,i)=>'<i class="'+(i<k?'on':'')+'"></i>').join('');
+ $('steps').className='steps'+(n>5?' many':'');
+ $('steps').innerHTML=s.steps.slice(0,k).map((t,i)=>'<div class="st '+(i===k-1?'cur':'past')+(t.startsWith('💡')?' idea':'')+'"><span class="n">'+(i+1)+'</span><span>'+t+'</span></div>').join('');
+ const done=k>=n,lastSlide=cur===S.length-1;
+ $('hint').className='lefthint'+(done?' done':'');
+ $('hint').innerHTML=done?(lastSlide&&part===0?'✓ Part 1 complete. Press <kbd>Space</kbd> to start Part 2':'✓ Slide complete. Press <kbd>Space</kbd> for the next slide'):'Press <kbd>Space</kbd> for the next step';
+ $('pos').textContent=PARTS[part].name+' · slide '+(cur+1)+'/'+S.length+' · step '+k+'/'+n;
+ const nb=$('bNext');nb.textContent=done?'Next slide →':'Next step →';nb.classList.toggle('slide',done);
+ if(lastSlide&&done)nb.textContent=part===0?'Start Part 2 →':'The end ✓';
+ [...dots.children].forEach((b,i)=>{b.classList.toggle('on',i===cur);b.classList.toggle('seen',seen[part].has(i));});
+ if(s.widget){if(widgetSlide!==cur){$('right').innerHTML='';W[s.widget]($('right'),s);widgetSlide=cur;}if(W[s.widget].step)W[s.widget].step(k,s);}
+ else{widgetSlide=-1;draw();}
+ decorate(s,n);
+ $('mSlide').textContent=PARTS[part].name+' · Slide '+(cur+1)+': '+s.t;$('mText').innerHTML=s.notes||'';
+}
+function go(i,step){cur=Math.max(0,Math.min(S.length-1,i));k=step==='end'?S[cur].steps.length:step;seen[part].add(cur);stopAll();widgetSlide=-1;fresh=true;delete ST.dead;render();}
+function next(){delete ST.dead;if(k<S[cur].steps.length){k++;render();}else if(cur<S.length-1)go(cur+1,1);else if(part===0)setPart(1);}
+function back(){delete ST.dead;if(k>1){k--;render();}else if(cur>0)go(cur-1,'end');else if(part===1){setPart(0);go(S.length-1,'end');}}
+$('bNext').onclick=next;$('bBack').onclick=back;
+$('bNotes').onclick=()=>$('modal').classList.add('on');$('mClose').onclick=()=>$('modal').classList.remove('on');
+$('modal').onclick=e=>{if(e.target.id==='modal')$('modal').classList.remove('on');};
+$('bFs').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();else document.exitFullscreen();};
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return;
+ if($('modal').classList.contains('on')&&e.key!=='Escape'&&e.key!=='n'&&e.key!=='N')return;
+ if([' ','ArrowRight','PageDown','Enter'].includes(e.key)){e.preventDefault();next();}
+ else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();back();}
+ else if(e.key==='Escape')$('modal').classList.remove('on');
+ else if(e.key==='n'||e.key==='N')$('modal').classList.toggle('on');
+ else if(e.key==='f'||e.key==='F')$('bFs').click();
+ else if(e.key==='p'||e.key==='P')$('bPlay').click();else if(e.key==='r'||e.key==='R')$('bRead').click();
+ else if(e.key==='a'||e.key==='A')$('bRe').click();else if(e.key==='m'||e.key==='M')$('bMo').click();
+ else if(e.key==='1')setPart(0);else if(e.key==='2')setPart(1);});
+let tx=null;addEventListener('touchstart',e=>{tx=e.target.tagName==='INPUT'?null:e.touches[0].clientX},{passive:true});
+addEventListener('touchend',e=>{if(tx===null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>60)(d<0?next:back)();tx=null;});
+
+/* ============ SCENE PLAYER: drawing, captions, auto play, read aloud, motion ============ */
+function draw(calm){_k=k;_calm=!!calm;$('right').innerHTML=S[cur].vis(k);_calm=false;settle();
+ $('right').querySelectorAll('[data-to]').forEach(e=>{const to=+e.dataset.to,dp=+(e.dataset.dp||0);if(document.body.classList.contains('still')||document.hidden)return;const t0=performance.now();const f=t=>{const p=Math.min(1,(t-t0)/1300);e.textContent=(to*p).toFixed(dp);if(p<1&&e.isConnected)requestAnimationFrame(f);};requestAnimationFrame(f);});}
+/* when motion is off, show a finished still picture */
+function settle(){if(document.body.classList.contains('still'))$('right').querySelectorAll('svg').forEach(v=>{if(v.pauseAnimations){v.setCurrentTime(2.6);v.pauseAnimations();}});}
+const plain=h=>h.replace(/<[^>]+>/g,'').replace(/&amp;/g,'and');
+function setCap(html,tip){const c=$('cap');c.hidden=!html;if(html)c.innerHTML='<span class="bot">'+(tip?'👆':'🤖')+'</span><span class="say"><b>'+(tip?'More about it':'In simple words')+'</b>'+html+'</span>';}
+function decorate(s,n){
+ $('frame').style.setProperty('--hue',s.hue||P);$('hic').textContent=s.ic||'📘';
+ setCap(s.cap?s.cap[k-1]:'');
+ $('prog').style.width=((cur+k/n)/S.length*100)+'%';
+ $('bRe').disabled=!!s.widget;
+ if(fresh){fresh=false;document.querySelectorAll('.headrow,.cols').forEach(e=>{e.classList.remove('enter');void e.offsetWidth;e.classList.add('enter');});}
+ if(part===1&&cur===S.length-1&&k===n)party($('right'),60);
+ schedule();}
+/* tap a picture */
+function tapped(e){const g=e.target.closest&&e.target.closest('[data-tap],[data-tip]');if(!g)return false;
+ if(g.dataset.tap){const [f,v]=g.dataset.tap.split(':');TAP[f](v);draw(true);if(ST.dead>=0&&S[cur].hue)setCap({0:'The server failed, so every client is waiting. Fix: replicas and a load balancer.'}[part===1&&k===1?0:9]||(part===1?'One peer left, but the others still have paths to each other.':'Its blocks lost one copy each. The NameNode orders new copies from the machines that are still alive.'),true);else setCap(S[cur].cap[k-1]);}
+ else{setCap(g.dataset.tip,true);g.classList.remove('hit');void g.getBoundingClientRect();g.classList.add('hit');}
+ return true;}
+$('right').addEventListener('click',e=>{tapped(e);if(e.detail>0&&document.activeElement&&document.activeElement.blur)document.activeElement.blur();}); /* mouse click: Space moves on again */
+$('right').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&tapped(e)){e.preventDefault();e.stopPropagation();}else if((e.key==='Enter'||e.key===' ')&&e.target.tagName==='BUTTON')e.stopPropagation();});
+/* auto play and voice */
+let auto=false,voice=false,tick=0,ticket=0;const canTalk='speechSynthesis' in window;
+/* the slide itself must never scroll */
+$('frame').addEventListener('scroll',()=>{$('frame').scrollTop=0;$('frame').scrollLeft=0;});
+if(!canTalk)$('bRead').hidden=true;
+function talk(txt,cb){const id=++ticket;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(plain(txt).replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu,' ').replace(/÷/g,' divided by ').replace(/×/g,' times ').replace(/→/g,', then '));
+ const v=speechSynthesis.getVoices().filter(x=>x.localService&&/^en/i.test(x.lang));if(v.length)u.voice=v.find(x=>/en.GB|en.IN/i.test(x.lang))||v[0];u.rate=.95;u.onend=()=>{if(id===ticket&&cb)cb();};u.onerror=u.onend;speechSynthesis.speak(u);}
+function schedule(){clearTimeout(tick);const s=S[cur],txt=s.steps[k-1]+'. '+(s.cap?s.cap[k-1]:'');
+ if(auto&&s.widget){setAuto(false);$('hint').innerHTML='🎮 <b>Your turn!</b> Auto play stops here. Try it, then press <kbd>Space</kbd>';}
+ const go2=()=>{if(!auto)return;if(part===1&&cur===S.length-1&&k===s.steps.length){setAuto(false);return;}tick=setTimeout(next,700);};
+ if(voice)talk(txt,go2);else if(auto)tick=setTimeout(go2,2200+plain(txt).length*48);}
+function setAuto(v){auto=v;$('bPlay').classList.toggle('live',v);$('bPlay').textContent=v?'⏸ Stop':'▶ Auto play';if(!v)clearTimeout(tick);}
+$('bPlay').onclick=()=>{setAuto(!auto);if(auto){if(S[cur].widget)next();else schedule();}};
+$('bRead').onclick=()=>{voice=!voice;$('bRead').classList.toggle('live',voice);$('bRead').textContent=voice?'🔊 Reading':'🔈 Read aloud';if(voice)schedule();else{ticket++;speechSynthesis.cancel();if(auto)schedule();}};
+$('bRe').onclick=()=>{if(S[cur].widget)return;delete ST.dead;render();const v=$('right').querySelector('.vis,.scene');if(v&&!document.body.classList.contains('still'))draw();};
+function motion(on){document.body.classList.toggle('still',!on);$('bMo').textContent=on?'⏸ Motion':'▶ Motion';}
+$('bMo').onclick=()=>{motion(document.body.classList.contains('still'));if(!S[cur].widget)draw();};
+if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)motion(false);
+document.querySelectorAll('.tbtn,.navb').forEach(b=>b.addEventListener('click',()=>b.blur()));
+
+/* ============ WIDGETS ============ */
+const timers=[];function stopAll(){timers.forEach(t=>clearTimeout(t));timers.length=0;}
+const W={};
+/* give the keyboard back to the slides after a mouse choice */
+addEventListener('change',e=>{if(e.target.tagName==='SELECT')e.target.blur();});
+addEventListener('pointerup',e=>{if(e.target.type==='range')e.target.blur();});
+
+/* --- choose-the-answer game --- */
+W.game=function(el,s){const G=s.game;let i,score,first,done;
+ const show=()=>{if(i>=G.items.length){el.innerHTML='<div class="vis"><div style="font-size:64px">'+(score===G.items.length?'🏆':'👏')+'</div><div class="big c-t">'+score+' / '+G.items.length+'</div><div class="sub">right on the first try</div><button class="btn" id="gA">↺ Restart</button></div>';el.querySelector('#gA').onclick=reset;party(el,60);return;}
+  const q=G.items[i];first=true;done=false;
+  el.innerHTML='<div class="vis" style="gap:16px;width:94%"><div class="row" style="gap:7px">'+G.items.map((_,j)=>'<span style="font-size:19px;opacity:'+(j<=i?1:.3)+'">'+(j<i?'⭐':j===i?'🎯':'⚪')+'</span>').join('')+'</div><div class="kicker" style="color:var(--amber)">Situation '+(i+1)+' of '+G.items.length+' · score '+score+'</div><div class="mid pop" style="min-height:110px;width:100%;display:flex;align-items:center;justify-content:center;padding:14px 22px;border-radius:18px;border:2px solid var(--hue);background:rgba(183,160,255,.08)">'+q.q+'</div><div class="row">'+G.opts.map((o,j)=>'<button class="opt" style="width:auto;min-width:118px;text-align:center" data-j="'+j+'">'+o+'</button>').join('')+'</div><div class="fb" id="gF" style="min-height:52px"></div><div class="row"><button class="btn t" id="gN" disabled style="opacity:.4">Next →</button><button class="btn" id="gA">↺ Restart</button></div></div>';
+  const f=el.querySelector('#gF'),n=el.querySelector('#gN');
+  const finish=()=>{done=true;n.disabled=false;n.style.opacity=1;};
+  el.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(done)return;
+   if(q.a===-1){score++;f.style.color='var(--amber)';f.textContent='💡 '+q.all;finish();return;}
+   const ok=+b.dataset.j===q.a;b.classList.add(ok?'right':'wrong');
+   if(ok){party(b,16);if(first)score++;f.style.color='var(--teal)';f.textContent='✔ '+q.e;finish();}
+   else{first=false;f.style.color='var(--pink)';f.textContent='✘ Not the best fit. Try another.';}});
+  n.onclick=()=>{i++;show();};el.querySelector('#gA').onclick=reset;};
+ const reset=()=>{i=0;score=0;show();};reset();};
+
+/* --- scan time: reading + coordination --- */
+const dur=s=>s<60?s.toFixed(s<10?1:0)+' s':s<3600?(s/60).toFixed(1)+' min':s<172800?(s/3600).toFixed(1)+' h':(s/86400).toFixed(1)+' days';
+W.scan=function(el){
+ el.innerHTML='<div class="vis" style="gap:14px;width:94%"><div class="row">Data: <select id="sD"><option value="1">1 TB</option><option value="10" selected>10 TB</option><option value="100">100 TB</option></select><button class="btn on" id="sR">🏁 Start race</button><button class="btn" id="sB">🎯 Show best</button><button class="btn" id="sZ">↺ Reset</button></div><div class="row" style="width:100%"><b style="min-width:150px">Machines: <span id="sM" class="c-a"></span></b><input type="range" id="sN" min="1" max="1000" value="1" style="flex:1" aria-label="Number of machines"></div><div id="sV" style="width:100%"></div><div class="big c-t" id="sT"></div><div class="sub" id="sS"></div><div class="lane"><span id="r1">🐢</span><b>1 machine</b><em>🏁</em></div><div class="lane"><span id="r2">🚀</span><b id="rL"></b><em>🏁</em></div><div class="sub" style="font-size:13px">Teaching model: 200 MB/s per machine + 0.5 s of coordination per machine</div></div>';
+ const q=s=>el.querySelector(s);
+ const calc=(d,n)=>({r:d*1e6/(200*n),c:.5*n});
+ const draw=()=>{const d=+q('#sD').value,n=+q('#sN').value,x=calc(d,n),tot=x.r+x.c,one=calc(d,1);q('#sM').textContent=n;q('#rL').textContent=n+(n===1?' machine':' machines');q('#r2').textContent=n===1?'🐢':'🚀';['#r1','#r2'].forEach(i=>q(i).getAnimations().forEach(a=>a.cancel()));
+  const bar=(l,v,c)=>'<div style="display:grid;grid-template-columns:130px 1fr 80px;gap:10px;align-items:center;margin:9px 0;text-align:left;font-weight:700;font-size:15px"><span>'+l+'</span><div style="background:rgba(171,193,215,.12);border-radius:8px;height:24px"><div style="width:'+Math.max(.5,v/tot*100)+'%;height:24px;border-radius:8px;background:'+c+'"></div></div><span>'+dur(v)+'</span></div>';
+  q('#sV').innerHTML=bar('📖 Reading',x.r,T)+bar('🗣 Coordination',x.c,K);
+  q('#sT').textContent='Total: '+dur(tot);q('#sS').textContent=n===1?'one machine does everything':((one.r+one.c)/tot).toFixed(0)+' times faster than one machine';};
+ const reset=()=>{q('#sD').value='10';q('#sN').value=1;draw();};
+ q('#sD').onchange=draw;q('#sN').oninput=draw;q('#sZ').onclick=reset;
+ q('#sR').onclick=()=>{const d=+q('#sD').value,n=+q('#sN').value,x=calc(d,n),o=calc(d,1),f=(x.r+x.c)/(o.r+o.c),w=q('#r1').parentElement.offsetWidth-78;[['#r1',7000],['#r2',Math.max(350,7000*f)]].forEach(z=>{const a=q(z[0]);a.getAnimations().forEach(y=>y.cancel());a.animate([{transform:'none'},{transform:'translateX('+w+'px)'}],{duration:z[1],fill:'forwards',easing:'linear'}).onfinish=()=>{if(z[0]==='#r2'&&n>1&&a.isConnected)party(a,18);};});};
+ q('#sB').onclick=()=>{const d=+q('#sD').value;let b=1,bt=1e12;for(let n=1;n<=1000;n++){const x=calc(d,n);if(x.r+x.c<bt){bt=x.r+x.c;b=n;}}q('#sN').value=b;draw();};
+ reset();};
+
+/* --- MapReduce word count --- */
+W.wc=function(el){
+ const L=['lahore karachi lahore','karachi lahore kamra','kamra lahore karachi lahore'],KEYS=['lahore','karachi','kamra'];let st,pairs,comb,net0;
+ el.innerHTML='<div class="vis" style="gap:9px"><div class="row" style="gap:6px"><button class="btn t" id="w1">1 Map</button><button class="btn" id="w2">2 Combine</button><button class="btn t" id="w3">3 Shuffle</button><button class="btn t" id="w4">4 Reduce</button><button class="btn" id="wZ">↺ Reset</button></div><div id="wV" style="width:100%"></div><div class="row"><span class="pill">Pairs sent over the network: <b id="wN" class="c-a">0</b></span></div><div class="log" id="wL" style="height:98px"></div></div>';
+ const q=s=>el.querySelector(s),log=h=>{q('#wL').innerHTML+='<br>'+h;q('#wL').scrollTop=1e4;};
+ const draw=()=>{const m=L.map((t,i)=>'<div class="box '+(st===1?'hl':'')+'" style="flex:1;padding:8px;min-width:0"><div class="kicker" style="font-size:11.5px">🖥 Machine '+(i+1)+'</div><div class="sub" style="font-size:13px;margin:3px 0">"'+t+'"</div><div class="mono mp" style="font-size:13px;line-height:1.55;min-height:82px;color:var(--teal)">'+(st>=1?pairs[i].map((p,j)=>'<div'+(st===1?' class="pop" style="animation-delay:'+(j*.18)+'s"':'')+' data-w="'+p[0]+'">('+p[0]+','+p[1]+')</div>').join(''):'')+'</div></div>').join('');
+  const r=KEYS.map(w=>{const v=pairs.flat().filter(p=>p[0]===w).map(p=>p[1]);return '<div data-r="'+w+'" class="box '+(st===4?'ok':st===3?'hl':'dim')+'" style="flex:1;padding:8px"><div class="kicker" style="font-size:11.5px">Reducer · '+w+'</div><div class="mono" style="font-size:16px;margin-top:4px">'+(st===4?'<b class="c-t pop" style="display:inline-block;font-size:24px">'+v.reduce((a,b)=>a+b,0)+'</b>':st===3?'<span class="pop" style="display:inline-block;animation-delay:.9s">'+v.join(' + ')+'</span>':'waiting')+'</div></div>';}).join('');
+  q('#wV').innerHTML='<div class="row" style="flex-wrap:nowrap;align-items:stretch">'+m+'</div><div class="arr" style="font-size:16px;margin:2px">'+(st>=3?'⇣ shuffle ⇣':'↓')+'</div><div class="row" style="flex-wrap:nowrap">'+r+'</div>';q('#wN').textContent=net0;};
+ const fly=()=>{if(document.body.classList.contains('still'))return;const V0=q('#wV'),z=V0.getBoundingClientRect().width/V0.offsetWidth||1;V0.querySelectorAll('[data-w]').forEach((e,i)=>{const t=V0.querySelector('[data-r="'+e.dataset.w+'"]'),a=e.getBoundingClientRect(),b=t.getBoundingClientRect();const c=e.cloneNode(true);c.style.cssText='position:absolute;pointer-events:none;width:'+e.offsetWidth+'px;text-align:center;color:var(--amber);font-weight:800;z-index:5';e.style.position='relative';e.prepend(c);c.style.left=0;c.style.top=0;c.removeAttribute('data-w');c.animate([{transform:'none',opacity:1},{transform:'translate('+((b.left+b.width/2-a.left-a.width/2)/z)+'px,'+((b.top+b.height/2-a.top-a.height/2)/z)+'px) scale(1.25)',opacity:.2}],{duration:1000,delay:i*70,easing:'ease-in-out',fill:'both'}).onfinish=()=>c.remove();setTimeout(()=>c.remove(),2400);});};
+ const reset=()=>{st=0;pairs=[[],[],[]];comb=false;net0=0;q('#wL').innerHTML='<span class="w">Three machines each hold one line of the log. Press 1 Map.</span>';draw();};
+ q('#wZ').onclick=reset;
+ q('#w1').onclick=()=>{if(st!==0){log('Map is already done. Press ↺ Reset to run it again.');return;}st=1;pairs=L.map(t=>t.split(' ').map(w=>[w,1]));log('<span class="ok">Map</span>: 10 words → 10 pairs, written locally. No network used.');draw();};
+ q('#w2').onclick=()=>{if(st!==1||comb){log(st===0?'<span class="bad">Press 1 Map first.</span>':'Combine works only once, between Map and Shuffle.');return;}comb=true;pairs=pairs.map(ps=>{const o={};ps.forEach(p=>o[p[0]]=(o[p[0]]||0)+p[1]);return Object.entries(o);});log('<span class="ok">Combine</span>: each machine adds its own duplicates → '+pairs.flat().length+' pairs left.');draw();};
+ q('#w3').onclick=()=>{if(st!==1){log(st===0?'<span class="bad">Press 1 Map first.</span>':'Shuffle is already done.');return;}st=3;net0=pairs.flat().length;log('<span class="w">Shuffle</span>: '+net0+' pairs cross the network. Equal keys meet at one reducer.');draw();fly();};
+ q('#w4').onclick=()=>{if(st!==3){log(st===4?'The job is finished. Press ↺ Reset.':'<span class="bad">Reduce needs grouped pairs. Press 3 Shuffle first.</span>');return;}st=4;log('<span class="ok">Reduce</span>: lahore 5 · karachi 3 · kamra 2. Total 10 words ✓'+(comb?' (8 pairs sent, not 10)':''));draw();party(q('#wV'),26);};
+ reset();};
+
+/* --- Amdahl --- */
+W.amdahl=function(el){
+ el.innerHTML='<div class="vis" style="gap:10px;width:96%"><div class="row" style="width:100%"><b style="min-width:170px;text-align:left">Parallel part: <span id="aF" class="c-t"></span></b><input type="range" id="aP" min="50" max="99" value="90" style="flex:1" aria-label="Parallel part in percent"></div><div class="row" style="width:100%"><b style="min-width:170px;text-align:left">Processors: <span id="aN" class="c-a"></span></b><input type="range" id="aX" min="0" max="10" value="3" style="flex:1" aria-label="Number of processors"></div><div id="aG"></div><div class="row"><span class="pill">Speedup <b id="aS" class="c-t"></b></span><span class="pill">Efficiency <b id="aE" class="c-a"></b></span><span class="pill">Limit <b id="aL" class="c-k"></b></span><button class="btn" id="aZ">↺ Reset</button></div></div>';
+ const q=s=>el.querySelector(s),sp=(f,p)=>1/((1-f)+f/p);
+ const draw=()=>{const f=+q('#aP').value/100,e=+q('#aX').value,p=2**e,s=sp(f,p),lim=1/(1-f),top=lim*1.12;
+  q('#aF').textContent=q('#aP').value+'%';q('#aN').textContent=p;q('#aS').textContent=s.toFixed(2);q('#aE').textContent=(s/p*100).toFixed(0)+'%';q('#aL').textContent=lim.toFixed(1);
+  const X=v=>50+v*44,Y=v=>225-v/top*200;let d='';for(let i=0;i<=100;i++)d+=(i?'L':'M')+X(i/10).toFixed(1)+' '+Y(sp(f,2**(i/10))).toFixed(1);
+  const tx=(x,y,t,c,a)=>'<text x="'+x+'" y="'+y+'" fill="'+c+'" font-size="13" font-weight="700" text-anchor="'+(a||'middle')+'" font-family="Segoe UI,Arial">'+t+'</text>';
+  q('#aG').innerHTML='<svg viewBox="0 0 520 272" width="520" height="272" role="img" aria-label="Speedup against processors"><path d="M50 20V225H500" fill="none" stroke="rgba(171,193,215,.45)" stroke-width="2"/><path d="M50 '+Y(lim)+'H500" stroke="'+K+'" stroke-width="2" stroke-dasharray="6 5"/>'+tx(495,Y(lim)-7,'limit '+lim.toFixed(1),K,'end')+'<path d="'+d+'" fill="none" stroke="'+T+'" stroke-width="3.5"/><circle cx="'+X(e)+'" cy="'+Y(s)+'" r="7" fill="'+A+'"/>'+[0,2,4,6,8,10].map(i=>tx(X(i),243,2**i,'#abc1d7')).join('')+tx(275,264,'processors','#abc1d7')+tx(42,30,top.toFixed(0),'#abc1d7','end')+tx(42,229,'0','#abc1d7','end')+tx(58,16,'speedup','#abc1d7','start')+'</svg>';};
+ const reset=()=>{q('#aP').value=90;q('#aX').value=3;draw();};
+ q('#aP').oninput=draw;q('#aX').oninput=draw;q('#aZ').onclick=reset;reset();};
+
+/* --- design result day --- */
+W.design=function(el){
+ const O=['MapReduce / Spark','DNS','Clustered file system','CDN edge cache','HDFS / GFS','Load balancer'];
+ const N=[['Lead each student to a nearby server',1,'DNS can answer with a nearby address.'],['Send the same page files to everyone fast',3,'Edges reuse one cached copy.'],['Stop one application server from overloading',5,'It spreads requests over many servers.'],['Keep the live database running if a server dies',2,'Another node uses the same shared disk.'],['Store 500 TB of old scanned papers cheaply',4,'Blocks on cheap machines, 3 copies.'],['Compute statistics over all records at night',0,'A batch job, run near the data.']];
+ el.innerHTML='<div class="vis" style="gap:8px;width:98%"><div style="display:grid;gap:7px;width:100%">'+N.map((n,i)=>'<div class="box" id="dR'+i+'" style="padding:8px 12px;text-align:left"><div style="display:flex;gap:10px;align-items:center;justify-content:space-between"><span style="font-size:15px">'+n[0]+'</span><select id="dS'+i+'" style="flex:none;width:190px" aria-label="'+n[0]+'"><option value="">choose…</option>'+O.map((o,j)=>'<option value="'+j+'">'+o+'</option>').join('')+'</select></div><div id="dW'+i+'" style="font-size:13.5px;font-weight:700;min-height:18px"></div></div>').join('')+'</div><div class="row"><button class="btn t" id="dC">✔ Check my design</button><button class="btn" id="dZ">↺ Reset</button><b id="dT"></b></div></div>';
+ const q=s=>el.querySelector(s);
+ const clear=i=>{q('#dR'+i).className='box';q('#dW'+i).textContent='';};
+ N.forEach((n,i)=>q('#dS'+i).onchange=()=>{clear(i);q('#dT').textContent='';});
+ q('#dC').onclick=()=>{let c=0;N.forEach((n,i)=>{const v=q('#dS'+i).value,ok=v!==''&&+v===n[1],w=q('#dW'+i);if(ok)c++;q('#dR'+i).className='box '+(ok?'ok':'bad');w.style.color=ok?T:K;w.textContent=ok?'✔ '+n[2]:v===''?'Choose a technique':'✘ Not the best fit. Think again.';});const t=q('#dT');t.style.color=c===6?T:A;t.textContent=c+' / 6'+(c===6?' 🏆 Great design!':'');if(c===6)party(t,60);};
+ q('#dZ').onclick=()=>{N.forEach((n,i)=>{q('#dS'+i).value='';clear(i);});q('#dT').textContent='';};};
+
+/* --- revision cards --- */
+W.cards=function(el){
+ const C=[['Week 1','Concurrency or parallelism: what is the difference?','Concurrency: tasks make progress in the same period. Parallelism: tasks run at the same instant.'],['Week 2','Process or thread: which one shares memory?','Threads of one process share its memory. Separate processes do not, by default.'],['Week 3','What are temporal and spatial locality?','Temporal: use the same data again soon. Spatial: use nearby data soon.'],['Week 4','Name Flynn\'s four classes.','SISD, SIMD, MISD, MIMD.'],['Week 5','What does PCAM stand for?','Partitioning, Communication, Agglomeration, Mapping.'],['Week 6','Prefix sum (scan) of 3, 1, 4?','3, 4, 8. Each value is the sum so far.'],['Week 7','Speedup is 6 on 8 processors. Efficiency?','6 ÷ 8 = 75%.'],['Week 8','Scatter or broadcast?','Scatter sends different parts to each process. Broadcast sends the same data to all.'],['Week 9','What are host and device in CUDA?','Host = CPU and its memory. Device = GPU and its memory.'],['Week 10','Name the three tiers.','Presentation, application, data.'],['Week 11','What does a DNS TTL control?','How long a cached answer may be reused.'],['Week 12','Where does Chord store key k?','At successor(k): the first peer clockwise at or after k.'],['Week 13','Why is recovery easy with a stateless NFS server?','Each request carries everything needed, so clients just retry.'],['Week 14','Who chooses the video quality in DASH?','The player, for each segment.'],['Week 15','Name the 5 Vs.','Volume, velocity, variety, veracity, value.'],['Week 15','What does the shuffle phase do?','It sends all pairs with the same key to the same reducer.']];
+ let deck,flip,known;
+ el.innerHTML='<div class="vis" style="gap:16px;width:94%" id="cV"></div>';const v=el.querySelector('#cV');
+ const draw=()=>{if(!deck.length){v.innerHTML='<div style="font-size:64px">🏆</div><div class="big c-t">All 16 cards done</div><button class="btn" id="cZ">↺ Start again</button>';v.querySelector('#cZ').onclick=reset;return;}
+  const c=C[deck[0]];v.innerHTML='<div class="row"><span class="pill">Left: <b class="c-a">'+deck.length+'</b></span><span class="pill">Known: <b class="c-t">'+known+'</b> / 16</span></div><button class="flip" id="cC" aria-label="Flip the card"><span><span class="face"><span class="kicker">🤔 '+c[0]+' · question</span><span>'+c[1]+'</span></span><span class="face bk"><span class="kicker" style="color:var(--teal)">💡 '+c[0]+' · answer</span><span>'+c[2]+'</span></span></span></button><div class="lane" style="height:12px;width:86%;overflow:hidden"><i style="display:block;height:100%;width:'+(known/16*100)+'%;background:var(--teal);border-radius:12px"></i></div><div class="row" id="cR">'+(flip?'<button class="btn t" id="cK">✔ I knew it</button><button class="btn k" id="cA">↻ Again</button>':'<button class="btn on" id="cF">Flip the card</button>')+'<button class="btn" id="cZ">↺ Reset</button></div>';
+  const on=(i,f)=>{const b=v.querySelector(i);if(b)b.onclick=f;};
+  const cc=v.querySelector('#cC');if(flip)cc.classList.add('on');
+  const fl=()=>{if(flip)return;flip=true;cc.classList.add('on');v.querySelector('#cR').innerHTML='<button class="btn t" id="cK">✔ I knew it</button><button class="btn k" id="cA">↻ Again</button><button class="btn" id="cZ">↺ Reset</button>';bind();};
+  const bind=()=>{on('#cF',fl);on('#cC',fl);on('#cK',()=>{known++;party(v.querySelector('#cK'),12);deck.shift();flip=false;draw();if(!deck.length)party(v,70);});on('#cA',()=>{deck.push(deck.shift());flip=false;draw();});on('#cZ',reset);};bind();};
+ const reset=()=>{deck=C.map((_,i)=>i);for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}flip=false;known=0;draw();};
+ reset();};
+
+/* --- quiz (questions come from the slide) --- */
+W.quiz=function(el){el.innerHTML='<div class="vis" id="qz" style="gap:10px;width:92%"></div>';};
+W.quiz.step=function(k,s){const box=document.getElementById('qz');if(!box)return;const QZ=s.quiz;
+ if(k>QZ.length){box.innerHTML='<div style="font-size:70px">🏆</div><div class="big c-t">Well done!</div><div class="sub">'+s.doneText+'</div>';party(box,60);return;}
+ const q=QZ[k-1];box.innerHTML='<div class="kicker" style="color:var(--amber)">Question '+k+' of '+QZ.length+': choose the best answer</div>'+q.o.map((t,i)=>'<button class="opt" data-i="'+i+'">'+String.fromCharCode(65+i)+'. '+t+'</button>').join('')+'<div class="fb" id="qfb"></div>';
+ box.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{box.querySelectorAll('.opt').forEach(x=>x.classList.remove('right','wrong'));const ok=+b.dataset.i===q.a;b.classList.add(ok?'right':'wrong');if(ok)party(b,20);
+  const f=box.querySelector('#qfb');f.style.color=ok?'var(--teal)':'var(--pink)';f.textContent=ok?'✔ Correct! '+q.e:'✘ Not quite. Try again.';});};
+
+setPart(location.hash==='#part2'?1:0);
+</script>
+</body>
+</html>
